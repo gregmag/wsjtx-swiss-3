@@ -78,6 +78,8 @@ class QProcessEnvironment;
 class QSharedMemory;
 class QSplashScreen;
 class QSettings;
+class QTextBrowser;
+class QDialog;
 class QLineEdit;
 class QFont;
 class QHostInfo;
@@ -354,6 +356,10 @@ private slots:
   void swiss_xmas_startup ();
   void ask_swiss_canton ();
   void check_swiss_contest_day ();
+  bool best_sp_available () const;
+  void update_swiss_cantons ();
+  void show_swiss_cantons ();
+  QString swiss_cantons_html () const;
   void startTx2();
   void startP1();
   void stopTx();
@@ -803,6 +809,12 @@ private:
   QLabel ndecodes_label;
   QProgressBar progressBar;
   QLabel watchdog_label;
+  QLabel swiss_cantons_label;   // Swiss XMAS: cantons worked per band
+
+  QAction * m_swissCantonsAction;
+  QPointer<QDialog> m_swissCantonsDialog;
+  QPointer<QTextBrowser> m_swissCantonsBrowser;
+  QTimer m_swissCantonsTimer;
 
   QFuture<void> m_wav_future;
   QFutureWatcher<void> m_wav_future_watcher;

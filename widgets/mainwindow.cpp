@@ -34,6 +34,7 @@
 #include <QLocale>
 #include <QComboBox>
 #include <QDialog>
+#include <QTextBrowser>
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QPushButton>
@@ -569,6 +570,9 @@ MainWindow::MainWindow(QDir const& temp_directory, bool multiple,
 {
   ui->setupUi(this);
   ui->actionSubmit_Cabrillo_log->setText (swiss::t ("Submit log to USKA ..."));
+  m_swissCantonsAction = new QAction {swiss::t ("Swiss XMAS cantons ..."), this};
+  ui->menuView->insertAction (ui->fox_log_action, m_swissCantonsAction);
+  connect (m_swissCantonsAction, &QAction::triggered, this, &MainWindow::show_swiss_cantons);
   setUnifiedTitleAndToolBarOnMac (true);
   createStatusBar();
   add_child_to_event_filter (this);
@@ -1329,7 +1333,7 @@ MainWindow::MainWindow(QDir const& temp_directory, bool multiple,
 
   ui->labDXped->setVisible(SpecOp::NONE != m_specOp);
   ui->labDXped->setStyleSheet("QLabel {background-color: red; color: white;}");
-  ui->pbBestSP->setVisible(m_mode=="FT4");
+  ui->pbBestSP->setVisible(best_sp_available ());
 
   update_foxLogWindow_rate(); // update the rate on the window
   check_button_color();
@@ -3890,7 +3894,7 @@ void MainWindow::keyPressEvent (QKeyEvent * e)
       }
     return;
   case Qt::Key_B:
-    if(m_mode=="FT4" && e->modifiers() & Qt::AltModifier) {
+    if(best_sp_available () && e->modifiers() & Qt::AltModifier) {
       on_pbBestSP_clicked();
     }
   return;
@@ -4406,6 +4410,18 @@ void MainWindow::createStatusBar()                           //createStatusBar
   band_hopping_label.setAlignment (Qt::AlignHCenter);
   band_hopping_label.setMinimumSize (QSize {80, 18});
   band_hopping_label.setFrameStyle (QFrame::Panel | QFrame::Sunken);
+
+  // Swiss XMAS: cantons worked per band, a click shows the details
+  swiss_cantons_label.setAlignment (Qt::AlignHCenter);
+  swiss_cantons_label.setMinimumSize (QSize {150, 18});
+  swiss_cantons_label.setFrameStyle (QFrame::Panel | QFrame::Sunken);
+  swiss_cantons_label.setTextFormat (Qt::RichText);
+  connect (&swiss_cantons_label, &QLabel::linkActivated, this, &MainWindow::show_swiss_cantons);
+  statusBar ()->addPermanentWidget (&swiss_cantons_label);
+  swiss_cantons_label.hide ();
+  m_swissCantonsTimer.setInterval (2000);
+  connect (&m_swissCantonsTimer, &QTimer::timeout, this, &MainWindow::update_swiss_cantons);
+  m_swissCantonsTimer.start ();
 
   statusBar()->addPermanentWidget(&progressBar);
   progressBar.setMinimumSize (QSize {150, 18});
@@ -6345,6 +6361,12 @@ void MainWindow::readFromStdout()                             //readFromStdout
         }
       }
 
+      // Swiss XMAS: remember the canton each station sends in its
+      // exchange, so that its later CQs show the canton
+      if (SpecOp::FIELD_DAY == m_specOp && !decodedtext.isLowConfidence ()) {
+        m_logBook.swiss_contest ()->learn_from_decode (decodedtext.clean_string ());
+      }
+
 //Left (Band activity) window
       if(!bAvgMsg) {
         if(m_mode=="FT8" and SpecOp::FOX == m_specOp) {
@@ -7253,9 +7275,18 @@ void MainWindow::readFromStdout()                             //readFromStdout
           }
         });
 
-          if (m_bBestSPArmed && m_mode=="FT4" && CALLING == m_QSOProgress && !ignored && !filtered) {
+          if (m_bBestSPArmed && best_sp_available () && CALLING == m_QSOProgress && !ignored && !filtered) {
             QString messagePriority=ui->decodedTextBrowser->CQPriority();
             if (messagePriority!="") {
+              // Swiss XMAS: a canton not yet worked on the band is worth
+              // about as much as all QSOs so far, see SwissContest
+              if (messagePriority=="New Multiplier"
+                  and m_BestCQpriority!="New Multiplier"
+                  and (!(ui->actionFull_Duplex_Mode->isChecked() && m_txing))) {
+                m_BestCQpriority="New Multiplier";
+                m_bDoubleClicked = true;
+                processMessage(decodedtext0);
+              }
               if (messagePriority=="New Call on Band"
                   and m_BestCQpriority!="New Call on Band"
                   and m_BestCQpriority!="New Multiplier"
@@ -7375,7 +7406,7 @@ void MainWindow::readFromStdout()                             //readFromStdout
       if (bDisplayRight && !block_right_display) {
         // This msg is within 10 hertz of our tuned frequency, or a JT4 or JT65 avg, or contains MyCall
 
-        if(!pounce && (!m_bBestSPArmed or m_mode!="FT4")) {
+        if(!pounce && (!m_bBestSPArmed or !best_sp_available ())) {
           // insert blank line when band was changed
           if (m_config.insert_blank () && SpecOp::FOX!=m_specOp && m_band_changed && (m_currentBandPeriod == m_currentBand)) {
             if (ui->actionUse_Dark_Style->isChecked()) {
@@ -7903,7 +7934,7 @@ void MainWindow::guiUpdate()
         ui->txrb1->setChecked(true);
       }
 
-      if(m_mode=="FT4" and m_bBestSPArmed) {
+      if(best_sp_available () and m_bBestSPArmed) {
         m_BestCQpriority="";
         m_bBestSPArmed=false;
         ui->pbBestSP->setStyleSheet ("");
@@ -10809,7 +10840,7 @@ void MainWindow::displayWidgets(qint64 n)
     if(i==37) ui->sbMaxDrift->setVisible(b);
     j=j>>1;
   }
-  ui->pbBestSP->setVisible(m_mode=="FT4");
+  ui->pbBestSP->setVisible(best_sp_available ());
   b=false;
   if(m_mode=="FT4" or m_mode=="FT8" || "Q65" == m_mode) {
   b=SpecOp::EU_VHF==m_specOp or
@@ -12013,6 +12044,121 @@ void MainWindow::reset_contest_log ()
     m_ActiveStationsWidget->setScore(0);
     if(m_mode=="Q65") m_ActiveStationsWidget->setRate(0);
   }
+}
+
+// Best S+P picks the most valuable CQ by itself. WSJT-X offers it in
+// FT4; in the Swiss XMAS it works in FT8 too, where the choice is by
+// canton (multiplier) and dupe, see DisplayText::appendSwissXmas.
+bool MainWindow::best_sp_available () const
+{
+  return m_mode == "FT4" || (m_mode == "FT8" && SpecOp::FIELD_DAY == m_specOp);
+}
+
+namespace
+{
+  // the bands of the Swiss XMAS (USKA rules §2.4), and the current band
+  // when operating elsewhere, e.g. for a test
+  QStringList swiss_bands (QString const& current_band)
+  {
+    QStringList bands {"80m", "40m"};
+    if (current_band.size () && !bands.contains (current_band)) bands << current_band;
+    return bands;
+  }
+}
+
+void MainWindow::update_swiss_cantons ()
+{
+  bool const on = SpecOp::FIELD_DAY == m_specOp;
+  m_swissCantonsAction->setVisible (on);
+  if (!on)
+    {
+      if (swiss_cantons_label.isVisible ()) swiss_cantons_label.hide ();
+      if (m_swissCantonsDialog) m_swissCantonsDialog->close ();
+      return;
+    }
+  auto const * swiss = m_logBook.swiss_contest ();
+  auto const total = SwissContest::cantons ().size ();
+  QStringList parts;
+  for (auto const& band : swiss_bands (QString {})) // keep the status bar short
+    {
+      auto part = QString {"%1 %2/%3"}.arg (band).arg (swiss->cantons_worked (band).size ()).arg (total);
+      parts << (band == m_currentBand ? "<b>" + part + "</b>" : part);
+    }
+  auto text = QString {"<a href=\"cantons\" style=\"text-decoration: none\">%1 %2</a>"}
+                .arg (swiss::t ("Cantons")).arg (parts.join (" &middot; "));
+  if (text != swiss_cantons_label.text ()) swiss_cantons_label.setText (text);
+  auto missing = swiss->cantons_missing (m_currentBand);
+  swiss_cantons_label.setToolTip (swiss::t ("Not yet worked on %1: %2\nClick for the details.")
+                                  .arg (m_currentBand).arg (missing.size () ? missing.join (' ') : "-"));
+  if (!swiss_cantons_label.isVisible ()) swiss_cantons_label.show ();
+  if (m_swissCantonsBrowser && m_swissCantonsDialog && m_swissCantonsDialog->isVisible ())
+    {
+      auto html = swiss_cantons_html ();
+      if (html != m_swissCantonsBrowser->property ("swiss_html").toString ())
+        {
+          m_swissCantonsBrowser->setProperty ("swiss_html", html);
+          m_swissCantonsBrowser->setHtml (html);
+        }
+    }
+}
+
+// The table of the Swiss XMAS window: for every canton whether it is
+// worked on each band today, and for the cantons still missing on the
+// current band the stations of the canton book not yet worked there,
+// most recently heard first.
+QString MainWindow::swiss_cantons_html () const
+{
+  auto const * swiss = m_logBook.swiss_contest ();
+  auto const bands = swiss_bands (m_currentBand);
+  int multipliers {0};
+  for (auto const& band : bands) multipliers += swiss->cantons_worked (band).size ();
+  auto const qsos = swiss->qsos ();
+  QString html;
+  html += "<p><b>" + swiss::t ("Today (UTC): %1 QSOs × %2 multipliers = %3 points")
+    .arg (qsos).arg (multipliers).arg (qsos * multipliers) + "</b><br/>"
+    + swiss::t ("Each contest day counts on its own. A canton counts once per band, "
+                "a station once per band in FT4 or FT8.") + "</p>";
+  html += "<table cellspacing=\"0\" cellpadding=\"3\" border=\"1\"><tr><th>"
+    + swiss::t ("Canton") + "</th>";
+  for (auto const& band : bands) html += "<th>" + band + "</th>";
+  html += "<th>" + swiss::t ("Stations to call on %1").arg (m_currentBand) + "</th></tr>";
+  for (auto const& canton : SwissContest::cantons ())
+    {
+      bool const missing_here = !swiss->canton_worked (canton, m_currentBand);
+      html += QString {"<tr%1><td><b>%2</b></td>"}
+        .arg (missing_here ? " style=\"background-color: #ffd6ff\"" : "").arg (canton);
+      for (auto const& band : bands)
+        {
+          html += "<td align=\"center\">" + QString {swiss->canton_worked (canton, band) ? "&#10003;" : ""} + "</td>";
+        }
+      html += "<td>" + (missing_here ? swiss->known_calls (canton, m_currentBand).join (' ') : QString {}) + "</td></tr>";
+    }
+  html += "</table><p>" + swiss::t ("Canton book: %1 stations, learned from the exchanges heard on the band.")
+    .arg (swiss->book_size ()) + "</p>";
+  return html;
+}
+
+void MainWindow::show_swiss_cantons ()
+{
+  if (!m_swissCantonsDialog)
+    {
+      m_swissCantonsDialog = new QDialog {this, Qt::Tool};
+      m_swissCantonsDialog->setAttribute (Qt::WA_DeleteOnClose);
+      m_swissCantonsDialog->setWindowTitle (swiss::t ("Swiss XMAS cantons"));
+      auto layout = new QVBoxLayout {m_swissCantonsDialog};
+      m_swissCantonsBrowser = new QTextBrowser;
+      layout->addWidget (m_swissCantonsBrowser);
+      auto buttons = new QDialogButtonBox {QDialogButtonBox::Close};
+      buttons->button (QDialogButtonBox::Close)->setText (swiss::t ("Close"));
+      connect (buttons, &QDialogButtonBox::rejected, m_swissCantonsDialog.data (), &QDialog::close);
+      layout->addWidget (buttons);
+      m_swissCantonsDialog->resize (520, 640);
+    }
+  m_swissCantonsBrowser->setProperty ("swiss_html", QString {});
+  m_swissCantonsDialog->show ();
+  m_swissCantonsDialog->raise ();
+  m_swissCantonsDialog->activateWindow ();
+  update_swiss_cantons ();
 }
 
 void MainWindow::swiss_xmas_startup ()

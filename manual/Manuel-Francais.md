@@ -72,6 +72,25 @@ Le « 1A » devant le canton fait partie du format des messages et n'a pas de si
 
 Les QSO terminés sont inscrits automatiquement dans le log du concours, avec **599** et le canton comme report (p. ex. « 599 BE »). Le log du concours se trouve sous **View → Contest log**.
 
+### Cantons, multiplicateurs et doublons
+
+Le règlement de l'USKA compte un point par QSO et un multiplicateur par canton **et par bande** (80 m et 40 m). Une station ne compte qu'une fois par bande, en FT4 **ou** en FT8. Chaque journée est un concours à part.
+
+WSJT-SWISS 3 en tient compte dans la Band Activity, en se basant sur le log du concours du jour et la bande en cours (et non sur le log ADIF de toutes les années) :
+
+| Ligne de CQ | Signification |
+|---|---|
+| Magenta, `BE +MULT` | Canton pas encore contacté sur cette bande : nouveau multiplicateur, le QSO le plus rentable. |
+| Turquoise, `BE` | Nouvelle station, canton déjà contacté sur cette bande. |
+| Turquoise, `??` | Canton encore inconnu. |
+| Grisé, `BE DUPE` | Déjà contactée sur cette bande aujourd'hui, en FT4 ou en FT8 : aucun point. |
+
+Un CQ ne contient que le locator. Le canton vient du **carnet de cantons** : WSJT-SWISS 3 retient le canton que chaque station envoie dans les échanges entendus sur la bande (p. ex. `HB9AAA HB9BBB 1A BE` : HB9BBB est dans BE). Le carnet est conservé d'une journée et d'une année à l'autre (fichier `swiss_cantons.txt` dans le dossier des logs).
+
+La barre d'état affiche `Cantons 80m 14/26 · 40m 9/26`. Un clic (ou **View → Cantons du Swiss XMAS ...**) ouvre le détail : les cantons contactés sur chaque bande, le score du jour, et pour chaque canton manquant sur la bande en cours, les stations connues de ce canton pas encore contactées sur cette bande. C'est utile pour décider de changer de bande : une station contactée sur 80 m compte à nouveau sur 40 m.
+
+Le bouton **Best S+P** fonctionne en FT4 et en FT8 : armé pendant que tu appelles, il répond tout seul au CQ le plus rentable de la période, d'abord un nouveau multiplicateur, sinon une nouvelle station, jamais un doublon.
+
 ### Deuxième journée du concours
 
 Les deux journées numériques sont des concours distincts, avec des envois de logs distincts. Tu peux contacter à nouveau le deuxième jour les stations du premier jour.

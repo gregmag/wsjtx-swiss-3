@@ -11,6 +11,7 @@
 #include <QScopedPointer>
 
 #include "WorkedBefore.hpp"
+#include "SwissContest.hpp"
 
 class Configuration;
 class QByteArray;
@@ -55,12 +56,20 @@ public:
   Multiplier const * multiplier () const;
   FoxLog * fox_log ();
 
+  // Swiss XMAS Contest: canton book, dupes and cantons worked per band
+  // of the current contest day, kept in step with the contest log
+  SwissContest * swiss_contest ();
+  SwissContest const * swiss_contest () const {return &swiss_;}
+
 private:
+  void reload_swiss_contest ();
+
   Configuration const * config_;
   WorkedBefore worked_before_;
   QScopedPointer<CabrilloLog> contest_log_;
   QScopedPointer<Multiplier> mutable multiplier_;
   QScopedPointer<FoxLog> fox_log_;
+  SwissContest swiss_;
 };
 
 #endif

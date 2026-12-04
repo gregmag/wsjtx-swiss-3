@@ -306,6 +306,13 @@ QString DisplayText::appendWorkedB4 (QString message, QString call, QString cons
   if(call.length()<3) return message;
   if(!call.contains(QRegExp("[0-9]|[A-Z]"))) return message;
 
+  // Swiss XMAS: dupes and multipliers come from the contest log of the
+  // day, not from the ADIF log, see SwissContest
+  if (m_config && SpecOp::FIELD_DAY == m_config->special_op_id ())
+    {
+      return appendSwissXmas (message, call, bg, fg, logBook, currentBand, extra);
+    }
+
   auto const& looked_up = logBook.countries ()->lookup (call);
   logBook.match (call, currentMode, grid, looked_up, callB4, countryB4, gridB4, continentB4, CQZoneB4, ITUZoneB4);
   logBook.match (call, currentMode, grid, looked_up, callB4onBand, countryB4onBand, gridB4onBand,
@@ -458,6 +465,48 @@ QString DisplayText::appendWorkedB4 (QString message, QString call, QString cons
     return leftJustifyAppendage (message, extra);
 }
 
+QString DisplayText::appendSwissXmas (QString message, QString const& call, QColor * bg, QColor * fg
+                                      , LogBook const& logBook, QString const& currentBand, QString extra)
+{
+  m_bDisplayPoints = false;     // the ARRL Digi points do not apply here
+  auto const * swiss = logBook.swiss_contest ();
+  auto const canton = swiss->canton (call);
+  highlight_types types;
+  switch (swiss->status (call, currentBand))
+    {
+    case SwissContest::Status::Dupe:
+      // no points: shown greyed and never chosen by Best S+P
+      extra += (canton.size () ? canton : QString {"??"}) + " DUPE";
+      *bg = QColor {};
+      *fg = QColor {0x80, 0x80, 0x80};
+      m_CQPriority = "";
+      return leftJustifyAppendage (message.trimmed (), extra);
+
+    case SwissContest::Status::NewMultiplier:
+      // a canton not yet worked on this band: worth about Q + M points
+      extra += canton + " +MULT";
+      types.push_back (Highlight::DXCC);
+      if (m_config->alert_DXCC () && !muted) play_DXCC = true;
+      m_CQPriority = "New Multiplier";
+      break;
+
+    case SwissContest::Status::NewCall:
+      extra += canton;
+      types.push_back (Highlight::CallBand);
+      m_CQPriority = "New Call on Band";
+      break;
+
+    case SwissContest::Status::UnknownCanton:
+      extra += "??";
+      types.push_back (Highlight::CallBand);
+      m_CQPriority = "New Call on Band";
+      break;
+    }
+  types.push_back (Highlight::CQ);
+  set_colours (m_config, bg, fg, types);
+  return leftJustifyAppendage (message.trimmed (), extra);
+}
+
 QString DisplayText::leftJustifyAppendage (QString message, QString const& appendage0) const
 {
   QString appendage=appendage0;
@@ -548,7 +597,7 @@ void DisplayText::displayDecodedText(DecodedText const& decodedText, QString con
   if (CQcall || (is_73 && m_config->highlight_73()) || (mode == "FT4" && m_config->highlight_73() && m_config->NCCC_Sprint()
       && (SpecOp::NA_VHF == m_config->special_op_id()) && decodedText.string().contains(" R ")))
     {
-      if (displayDXCCEntity)
+      if (displayDXCCEntity || SpecOp::FIELD_DAY == m_config->special_op_id ())
         {
           // if enabled add the DXCC entity and B4 status to the end of the
           // preformated text line t1

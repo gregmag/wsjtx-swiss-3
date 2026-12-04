@@ -7,6 +7,9 @@
 #include "logbook/AD1CCty.hpp"
 #include "models/CabrilloLog.hpp"
 #include "models/FoxLog.hpp"
+#include "models/Bands.hpp"
+#include <QSqlTableModel>
+#include <QDir>
 
 #include "moc_logbook.cpp"
 
@@ -194,8 +197,40 @@ CabrilloLog * LogBook::contest_log ()
       connect (contest_log_.data (), &CabrilloLog::data_changed, [this] () {
           multiplier_->reload (contest_log_.data ());
         });
+
+      // keep the Swiss XMAS dupes and multipliers in step with the log,
+      // also after edits and deletions in the contest log window
+      connect (contest_log_.data (), &CabrilloLog::data_changed, this, &LogBook::reload_swiss_contest);
+      connect (contest_log_.data (), &CabrilloLog::qso_count_changed, this, &LogBook::reload_swiss_contest);
+      auto model = contest_log_->model ();
+      connect (model, &QAbstractItemModel::dataChanged, this, &LogBook::reload_swiss_contest);
+      connect (model, &QAbstractItemModel::rowsRemoved, this, &LogBook::reload_swiss_contest);
+      connect (model, &QAbstractItemModel::modelReset, this, &LogBook::reload_swiss_contest);
+      reload_swiss_contest ();
     }
   return contest_log_.data ();
+}
+
+SwissContest * LogBook::swiss_contest ()
+{
+  if (swiss_.book_path ().isEmpty ())
+    {
+      swiss_.set_book_path (config_->writeable_data_dir ().absoluteFilePath ("swiss_cantons.txt"));
+    }
+  contest_log ();               // loads the worked QSOs
+  return &swiss_;
+}
+
+void LogBook::reload_swiss_contest ()
+{
+  if (!contest_log_) return;
+  QList<SwissContest::Worked> worked;
+  for (auto const& qso : contest_log_->qsos ())
+    {
+      worked << SwissContest::Worked {config_->bands ()->find (qso.frequency), qso.call
+          , SwissContest::canton_of_exchange (qso.exchange_rcvd), qso.when};
+    }
+  swiss_.set_worked (worked);
 }
 
 Multiplier const * LogBook::multiplier () const
