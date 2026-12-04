@@ -360,6 +360,8 @@ private slots:
   void update_swiss_cantons ();
   void show_swiss_cantons ();
   QString swiss_cantons_html () const;
+  bool swiss_listen_check (qint64 period);
+  void on_swiss_cantons_link (QString const&);
   void startTx2();
   void startP1();
   void stopTx();
@@ -812,6 +814,10 @@ private:
   QLabel swiss_cantons_label;   // Swiss XMAS: cantons worked per band
 
   QAction * m_swissCantonsAction;
+  QAction * m_swissListenAction; // listening check in the own Tx period
+  int m_swissUnansweredCQs {0};
+  qint64 m_swissListenPeriod {-1};
+  static constexpr int swiss_cqs_before_listening {3};
   QPointer<QDialog> m_swissCantonsDialog;
   QPointer<QTextBrowser> m_swissCantonsBrowser;
   QTimer m_swissCantonsTimer;

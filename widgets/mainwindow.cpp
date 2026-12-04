@@ -573,6 +573,10 @@ MainWindow::MainWindow(QDir const& temp_directory, bool multiple,
   m_swissCantonsAction = new QAction {swiss::t ("Swiss XMAS cantons ..."), this};
   ui->menuView->insertAction (ui->fox_log_action, m_swissCantonsAction);
   connect (m_swissCantonsAction, &QAction::triggered, this, &MainWindow::show_swiss_cantons);
+  m_swissListenAction = new QAction {swiss::t ("Swiss XMAS: listen to own Tx period after 3 unanswered CQs"), this};
+  m_swissListenAction->setCheckable (true);
+  m_swissListenAction->setChecked (true);
+  ui->menuView->insertAction (ui->fox_log_action, m_swissListenAction);
   setUnifiedTitleAndToolBarOnMac (true);
   createStatusBar();
   add_child_to_event_filter (this);
@@ -1485,6 +1489,7 @@ void MainWindow::writeSettings()
   m_settings->setValue ("state", saveState ());
   m_settings->setValue("MRUdir", m_path);
   m_settings->setValue("TxFirst",m_txFirst);
+  m_settings->setValue ("SwissListenCheck", m_swissListenAction->isChecked ());
   m_settings->setValue("DXcall",ui->dxCallEntry->text());
   m_settings->setValue("DXgrid",ui->dxGridEntry->text());
   m_settings->setValue("AstroDisplayed", m_astroWidget && m_astroWidget->isVisible());
@@ -1729,6 +1734,7 @@ void MainWindow::readSettings()
   ui->dxGridEntry->setText (m_settings->value ("DXgrid", QString {}).toString ());
   m_path = m_settings->value("MRUdir", m_config.save_directory ().absolutePath ()).toString ();
   m_txFirst = m_settings->value("TxFirst",false).toBool();
+  m_swissListenAction->setChecked (m_settings->value ("SwissListenCheck", true).toBool ());
   auto displayAstro = m_settings->value ("AstroDisplayed", false).toBool ();
   auto displayMsgAvg = m_settings->value ("MsgAvgDisplayed", false).toBool ();
   auto displayFoxLog = m_settings->value ("FoxLogDisplayed", false).toBool ();
@@ -4416,7 +4422,7 @@ void MainWindow::createStatusBar()                           //createStatusBar
   swiss_cantons_label.setMinimumSize (QSize {150, 18});
   swiss_cantons_label.setFrameStyle (QFrame::Panel | QFrame::Sunken);
   swiss_cantons_label.setTextFormat (Qt::RichText);
-  connect (&swiss_cantons_label, &QLabel::linkActivated, this, &MainWindow::show_swiss_cantons);
+  connect (&swiss_cantons_label, &QLabel::linkActivated, this, &MainWindow::on_swiss_cantons_link);
   statusBar ()->addPermanentWidget (&swiss_cantons_label);
   swiss_cantons_label.hide ();
   m_swissCantonsTimer.setInterval (2000);
@@ -6364,7 +6370,16 @@ void MainWindow::readFromStdout()                             //readFromStdout
       // Swiss XMAS: remember the canton each station sends in its
       // exchange, so that its later CQs show the canton
       if (SpecOp::FIELD_DAY == m_specOp && !decodedtext.isLowConfidence ()) {
-        m_logBook.swiss_contest ()->learn_from_decode (decodedtext.clean_string ());
+        auto swiss = m_logBook.swiss_contest ();
+        swiss->learn_from_decode (decodedtext.clean_string ());
+        // and in which period parity each station transmits
+        QString deCall;
+        QString deGrid;
+        decodedtext.deCallAndGrid (/*out*/ deCall, deGrid);
+        if (deCall.size ()) {
+          swiss->heard (deCall, SwissContest::parity_of_time (decodedtext.timeInSeconds (), m_TRperiod)
+                        , decodedtext.string ().contains (" CQ "));
+        }
       }
 
 //Left (Band activity) window
@@ -7846,10 +7861,18 @@ void MainWindow::guiUpdate()
     int msgLength=txMsg.trimmed().length();
     if(msgLength==0 and !m_tune) on_stopTxButton_clicked();
 
+    // Swiss XMAS: now and then listen instead of calling CQ, see swiss_listen_check
+    if (swiss_listen_check (ms / qint64 (1000. * m_TRperiod))) m_bTxTime = false;
+
     if(g_iptt==0 and ((m_bTxTime and (fTR < 0.75) and (msgLength>0)) or m_tune)) {
       //### Allow late starts
       icw[0]=m_ncw;
       g_iptt = 1;
+      if (SpecOp::FIELD_DAY == m_specOp && !m_tune) {
+        // count the CQs in a row that nobody answered
+        if (6 == m_ntx && CALLING == m_QSOProgress) ++m_swissUnansweredCQs;
+        else m_swissUnansweredCQs = 0;
+      }
       setRig ();
       if(m_mode=="FT8") {
         if (SpecOp::FOX == m_specOp) {
@@ -12070,6 +12093,7 @@ void MainWindow::update_swiss_cantons ()
 {
   bool const on = SpecOp::FIELD_DAY == m_specOp;
   m_swissCantonsAction->setVisible (on);
+  m_swissListenAction->setVisible (on);
   if (!on)
     {
       if (swiss_cantons_label.isVisible ()) swiss_cantons_label.hide ();
@@ -12086,10 +12110,20 @@ void MainWindow::update_swiss_cantons ()
     }
   auto text = QString {"<a href=\"cantons\" style=\"text-decoration: none\">%1 %2</a>"}
                 .arg (swiss::t ("Cantons")).arg (parts.join (" &middot; "));
-  if (text != swiss_cantons_label.text ()) swiss_cantons_label.setText (text);
   auto missing = swiss->cantons_missing (m_currentBand);
-  swiss_cantons_label.setToolTip (swiss::t ("Not yet worked on %1: %2\nClick for the details.")
-                                  .arg (m_currentBand).arg (missing.size () ? missing.join (' ') : "-"));
+  auto tip = swiss::t ("Not yet worked on %1: %2\nClick for the details.")
+    .arg (m_currentBand).arg (missing.size () ? missing.join (' ') : "-");
+  int const my_parity = m_txFirst ? 0 : 1;
+  bool const flip = swiss->suggest_parity_flip (my_parity, m_currentBand);
+  if (flip)
+    {
+      text += QString {" &middot; <a href=\"flip\" style=\"color: #c00000\">%1</a>"}
+        .arg (swiss::t ("Change Tx period?"));
+      tip += "\n\n" + swiss::t ("More stations call CQ in your own Tx period: they cannot hear your CQs. "
+                                 "Click to transmit in the other period.");
+    }
+  if (text != swiss_cantons_label.text ()) swiss_cantons_label.setText (text);
+  swiss_cantons_label.setToolTip (tip);
   if (!swiss_cantons_label.isVisible ()) swiss_cantons_label.show ();
   if (m_swissCantonsBrowser && m_swissCantonsDialog && m_swissCantonsDialog->isVisible ())
     {
@@ -12118,6 +12152,23 @@ QString MainWindow::swiss_cantons_html () const
     .arg (qsos).arg (multipliers).arg (qsos * multipliers) + "</b><br/>"
     + swiss::t ("Each contest day counts on its own. A canton counts once per band, "
                 "a station once per band in FT4 or FT8.") + "</p>";
+  int const my_parity = m_txFirst ? 0 : 1;
+  auto const parity_name = [] (int parity) {
+    return parity ? swiss::t ("odd") : swiss::t ("even");
+  };
+  auto const own = swiss->parity_load (my_parity, m_currentBand);
+  auto const other = swiss->parity_load (1 - my_parity, m_currentBand);
+  html += "<p>" + swiss::t ("You transmit in the %1 periods. Stations calling CQ in the last 5 minutes, "
+                            "not yet worked on %2: %3 %4 (%5 new multipliers), %6 %7 (%8 new multipliers).")
+    .arg (parity_name (my_parity)).arg (m_currentBand)
+    .arg (parity_name (my_parity)).arg (own.cq_stations).arg (own.new_multipliers)
+    .arg (parity_name (1 - my_parity)).arg (other.cq_stations).arg (other.new_multipliers);
+  if (swiss->suggest_parity_flip (my_parity, m_currentBand))
+    {
+      html += "<br/><b style=\"color: #c00000\">" + swiss::t ("Change Tx period: most of them cannot hear your CQs.")
+        + "</b>";
+    }
+  html += "</p>";
   html += "<table cellspacing=\"0\" cellpadding=\"3\" border=\"1\"><tr><th>"
     + swiss::t ("Canton") + "</th>";
   for (auto const& band : bands) html += "<th>" + band + "</th>";
@@ -12131,11 +12182,53 @@ QString MainWindow::swiss_cantons_html () const
         {
           html += "<td align=\"center\">" + QString {swiss->canton_worked (canton, band) ? "&#10003;" : ""} + "</td>";
         }
-      html += "<td>" + (missing_here ? swiss->known_calls (canton, m_currentBand).join (' ') : QString {}) + "</td></tr>";
+      QStringList calls;
+      if (missing_here)
+        {
+          for (auto const& call : swiss->known_calls (canton, m_currentBand))
+            {
+              // in the blind spot while calling CQ
+              calls << (swiss->parity (call) == my_parity ? "<i>" + call + "</i>" : call);
+            }
+        }
+      html += "<td>" + calls.join (' ') + "</td></tr>";
     }
-  html += "</table><p>" + swiss::t ("Canton book: %1 stations, learned from the exchanges heard on the band.")
+  html += "</table><p>" + swiss::t ("<i>Italics</i>: heard in your own Tx period, so not heard while you call CQ.")
+    + "<br/>" + swiss::t ("Canton book: %1 stations, learned from the exchanges heard on the band.")
     .arg (swiss->book_size ()) + "</p>";
   return html;
+}
+
+void MainWindow::on_swiss_cantons_link (QString const& link)
+{
+  if ("flip" == link)
+    {
+      ui->txFirstCheckBox->setChecked (!m_txFirst);
+      update_swiss_cantons ();
+    }
+  else
+    {
+      show_swiss_cantons ();
+    }
+}
+
+// Swiss XMAS listening check. While calling CQ we hear only the other
+// period parity; the stations transmitting in our own parity can neither
+// hear us nor be heard. After a few CQs in a row that nobody answered,
+// one Tx period is skipped to listen to them: new multipliers there show
+// up in the Band Activity (and Best S+P may answer them), and the parity
+// with more to gain is suggested in the status bar.
+bool MainWindow::swiss_listen_check (qint64 period)
+{
+  if (SpecOp::FIELD_DAY != m_specOp || m_tune || !m_swissListenAction->isChecked ()) return false;
+  if (period == m_swissListenPeriod) return true;
+  if (g_iptt != 0 || m_transmitting || !m_bTxTime || !m_auto) return false;
+  if (6 != m_ntx || CALLING != m_QSOProgress) return false;
+  if (m_swissUnansweredCQs < swiss_cqs_before_listening) return false;
+  m_swissListenPeriod = period;
+  m_swissUnansweredCQs = 0;
+  ui->decodedTextBrowser->insertLineSpacer ("----- " + swiss::t ("Swiss XMAS: listening in own Tx period") + " -----");
+  return true;
 }
 
 void MainWindow::show_swiss_cantons ()

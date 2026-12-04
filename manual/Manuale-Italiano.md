@@ -91,6 +91,14 @@ La barra di stato mostra `Cantoni 80m 14/26 · 40m 9/26`. Un clic (oppure **View
 
 Il pulsante **Best S+P** funziona in FT4 e in FT8: se lo armi mentre chiami, risponde da solo al CQ più prezioso del periodo, prima un nuovo moltiplicatore, altrimenti una nuova stazione, mai un doppio.
 
+### Periodi pari e dispari
+
+Trasmetti nei periodi pari o dispari (**Tx even/1st**) e ricevi negli altri. Mentre chiami CQ non senti quindi le stazioni che trasmettono nel tuo stesso periodo, e nemmeno loro sentono te.
+
+- **Ascolto di controllo:** dopo 3 CQ di fila senza risposta, WSJT-SWISS 3 salta una trasmissione per ascoltare il tuo stesso periodo. Una riga «Swiss XMAS: ascolto nel proprio periodo di trasmissione» lo segnala nella Band Activity. Le stazioni ascoltate appaiono con i soliti colori, e **Best S+P** può rispondere a un nuovo moltiplicatore. Puoi disattivare l'ascolto in **View**.
+- **Cambiare periodo:** WSJT-SWISS 3 ricorda per 5 minuti in quale periodo trasmette ogni stazione. Se nel tuo stesso periodo c'è nettamente di più da guadagnare (un nuovo moltiplicatore conta doppio), la barra di stato mostra **Cambiare periodo?** in rosso. Un clic commuta **Tx even/1st**.
+- Nella finestra dei cantoni, le stazioni in *corsivo* trasmettono nel tuo stesso periodo: non le senti mentre chiami CQ.
+
 ### Seconda giornata del contest
 
 Le due giornate digitali sono contest separati con invii dei log separati. Il secondo giorno puoi collegare di nuovo le stazioni del primo giorno.

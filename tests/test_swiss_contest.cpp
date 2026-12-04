@@ -149,6 +149,65 @@ private Q_SLOTS:
     QCOMPARE (swiss.known_calls ("ZH", "80m", 2, day1), (QStringList {"HB9BBB", "HB9CCC"}));
   }
 
+  void parityOfDecodeTime ()
+  {
+    // FT8: 15 s periods
+    QCOMPARE (SwissContest::parity_of_time (36000, 15.), 0);
+    QCOMPARE (SwissContest::parity_of_time (36015, 15.), 1);
+    QCOMPARE (SwissContest::parity_of_time (36030, 15.), 0);
+    QCOMPARE (SwissContest::parity_of_time (36045, 15.), 1);
+    // FT4: 7.5 s periods, decode times truncated to seconds
+    QCOMPARE (SwissContest::parity_of_time (36000, 7.5), 0);
+    QCOMPARE (SwissContest::parity_of_time (36007, 7.5), 1);
+    QCOMPARE (SwissContest::parity_of_time (36008, 7.5), 1);
+    QCOMPARE (SwissContest::parity_of_time (36015, 7.5), 0);
+    QCOMPARE (SwissContest::parity_of_time (36022, 7.5), 1);
+    QCOMPARE (SwissContest::parity_of_time (36023, 7.5), 1);
+  }
+
+  void parityIsForgottenAfterFiveMinutes ()
+  {
+    SwissContest swiss;
+    swiss.heard ("HB9BBB", 1, true, utc ("2026-12-05T10:00:00"));
+    QCOMPARE (swiss.parity ("HB9BBB", utc ("2026-12-05T10:04:00")), 1);
+    QCOMPARE (swiss.parity ("HB9BBB", utc ("2026-12-05T10:06:00")), -1);
+    QCOMPARE (swiss.parity ("HB9CCC", utc ("2026-12-05T10:04:00")), -1);
+    swiss.heard ("HB9BBB", 0, false, utc ("2026-12-05T10:05:00")); // now in S&P
+    QCOMPARE (swiss.parity ("HB9BBB", utc ("2026-12-05T10:06:00")), 0);
+  }
+
+  void suggestsTheParityWithMoreToGain ()
+  {
+    SwissContest swiss;
+    swiss.learn ("HB9AAA", "BE", utc ("2026-12-05T10:00:00"));
+    swiss.learn ("HB9BBB", "FR", utc ("2026-12-05T10:00:00"));
+    swiss.learn ("HB9CCC", "VS", utc ("2026-12-05T10:00:00"));
+    swiss.learn ("HB9DDD", "ZH", utc ("2026-12-05T10:00:00"));
+    swiss.set_worked ({{"80m", "HB9DDD", "ZH", utc ("2026-12-05T10:01:00")}});
+    auto const now = utc ("2026-12-05T10:10:00");
+    // CQs in the even periods: two new multipliers, one dupe
+    swiss.heard ("HB9AAA", 0, true, utc ("2026-12-05T10:09:00"));
+    swiss.heard ("HB9BBB", 0, true, utc ("2026-12-05T10:09:00"));
+    swiss.heard ("HB9DDD", 0, true, utc ("2026-12-05T10:09:00"));
+    // odd periods: one new multiplier, and one station only answering
+    swiss.heard ("HB9CCC", 1, true, utc ("2026-12-05T10:09:30"));
+    swiss.heard ("HB9EEE", 1, false, utc ("2026-12-05T10:09:30"));
+
+    auto even = swiss.parity_load (0, "80m", now);
+    QCOMPARE (even.cq_stations, 2);
+    QCOMPARE (even.new_multipliers, 2);
+    QCOMPARE (even.value, 4);
+    auto odd = swiss.parity_load (1, "80m", now);
+    QCOMPARE (odd.cq_stations, 1);
+    QCOMPARE (odd.value, 2);
+
+    // calling CQ in the even periods: the even CQers cannot hear us
+    QVERIFY (swiss.suggest_parity_flip (0, "80m", now));
+    QVERIFY (!swiss.suggest_parity_flip (1, "80m", now));
+    // too old to count
+    QVERIFY (!swiss.suggest_parity_flip (0, "80m", utc ("2026-12-05T10:20:00")));
+  }
+
   void keepsTheBookInAFile ()
   {
     QTemporaryDir dir;

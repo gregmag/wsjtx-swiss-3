@@ -311,6 +311,43 @@ namespace
      "Kantonsbuch: %1 Stationen, gelernt aus den auf dem Band gehörten Kontrollgruppen.",
      "Carnet de cantons : %1 stations, apprises des échanges entendus sur la bande.",
      "Libro dei cantoni: %1 stazioni, apprese dagli scambi ascoltati in banda."},
+
+    // period parity
+    {"Swiss XMAS: listen to own Tx period after 3 unanswered CQs",
+     "Swiss XMAS: nach 3 unbeantworteten CQ in der eigenen Sendeperiode hören",
+     "Swiss XMAS : écouter sa propre période d'émission après 3 CQ sans réponse",
+     "Swiss XMAS: ascoltare il proprio periodo di trasmissione dopo 3 CQ senza risposta"},
+    {"Swiss XMAS: listening in own Tx period",
+     "Swiss XMAS: Hören in der eigenen Sendeperiode",
+     "Swiss XMAS : écoute de la propre période d'émission",
+     "Swiss XMAS: ascolto nel proprio periodo di trasmissione"},
+    {"Change Tx period?", "Sendeperiode wechseln?", "Changer de période ?", "Cambiare periodo?"},
+    {"More stations call CQ in your own Tx period: they cannot hear your CQs. "
+     "Click to transmit in the other period.",
+     "Mehr Stationen rufen CQ in deiner eigenen Sendeperiode: Sie hören deine CQ nicht. "
+     "Klicke, um in der anderen Periode zu senden.",
+     "Plus de stations appellent CQ dans ta propre période d'émission : elles n'entendent pas tes CQ. "
+     "Clique pour émettre dans l'autre période.",
+     "Più stazioni chiamano CQ nel tuo stesso periodo di trasmissione: non sentono i tuoi CQ. "
+     "Clicca per trasmettere nell'altro periodo."},
+    {"even", "geraden", "paires", "pari"},
+    {"odd", "ungeraden", "impaires", "dispari"},
+    {"You transmit in the %1 periods. Stations calling CQ in the last 5 minutes, "
+     "not yet worked on %2: %3 %4 (%5 new multipliers), %6 %7 (%8 new multipliers).",
+     "Du sendest in den %1 Perioden. Stationen, die in den letzten 5 Minuten CQ riefen "
+     "und auf %2 noch nicht gearbeitet sind: %3 %4 (%5 neue Multiplikatoren), %6 %7 (%8 neue Multiplikatoren).",
+     "Tu émets dans les périodes %1. Stations ayant appelé CQ ces 5 dernières minutes, "
+     "pas encore contactées sur %2 : %3 %4 (%5 nouveaux multiplicateurs), %6 %7 (%8 nouveaux multiplicateurs).",
+     "Trasmetti nei periodi %1. Stazioni che hanno chiamato CQ negli ultimi 5 minuti, "
+     "non ancora collegate su %2: %3 %4 (%5 nuovi moltiplicatori), %6 %7 (%8 nuovi moltiplicatori)."},
+    {"Change Tx period: most of them cannot hear your CQs.",
+     "Sendeperiode wechseln: Die meisten hören deine CQ nicht.",
+     "Change de période d'émission : la plupart n'entendent pas tes CQ.",
+     "Cambia periodo di trasmissione: la maggior parte non sente i tuoi CQ."},
+    {"<i>Italics</i>: heard in your own Tx period, so not heard while you call CQ.",
+     "<i>Kursiv</i>: in deiner eigenen Sendeperiode gehört, also nicht hörbar, während du CQ rufst.",
+     "<i>Italique</i> : entendue dans ta propre période d'émission, donc inaudible pendant tes CQ.",
+     "<i>Corsivo</i>: sentita nel tuo stesso periodo di trasmissione, quindi non udibile mentre chiami CQ."},
   };
 
   // Until the operator chooses: the Windows language if it is one of the
