@@ -91,6 +91,14 @@ Die Statusleiste zeigt `Kantone 80m 14/26 · 40m 9/26`. Ein Klick darauf (oder *
 
 Der Knopf **Best S+P** funktioniert in FT4 und FT8: Wenn du ihn beim Anrufen scharf machst, antwortet er selbst auf den wertvollsten CQ der Periode, zuerst auf einen neuen Multiplikator, sonst auf eine neue Station, nie auf eine Doppelverbindung.
 
+### Gerade und ungerade Perioden
+
+Du sendest in den geraden oder ungeraden Perioden (**Tx even/1st**) und empfängst in den anderen. Während du CQ rufst, hörst du also die Stationen nicht, die in deiner eigenen Periode senden, und sie hören dich auch nicht.
+
+- **Kontrollhören:** Nach 3 unbeantworteten CQ in Folge lässt WSJT-SWISS 3 eine Sendung aus und hört in deiner eigenen Periode. Eine Zeile «Swiss XMAS: Hören in der eigenen Sendeperiode» zeigt das in der Band Activity an. Die gehörten Stationen erscheinen mit den üblichen Farben, und **Best S+P** kann einen neuen Multiplikator anrufen. Du kannst das Kontrollhören unter **View** ausschalten.
+- **Periode wechseln:** WSJT-SWISS 3 merkt sich 5 Minuten lang, in welcher Periode jede Station sendet. Ist in deiner eigenen Periode deutlich mehr zu holen (ein neuer Multiplikator zählt doppelt), zeigt die Statusleiste **Sendeperiode wechseln?** in Rot. Ein Klick schaltet **Tx even/1st** um.
+- Im Kantonsfenster senden die Stationen in *Kursiv* in deiner eigenen Periode: Du hörst sie nicht, während du CQ rufst.
+
 ### Zweiter Contest-Tag
 
 Die beiden digitalen Contest-Tage sind getrennte Contests mit getrennter Logeinsendung. Stationen vom ersten Tag darfst du am zweiten Tag wieder arbeiten.

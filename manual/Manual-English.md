@@ -91,6 +91,14 @@ The status bar shows `Cantons 80m 14/26 · 40m 9/26`. A click on it (or **View �
 
 The **Best S+P** button works in FT4 and FT8: armed while you call, it answers the most valuable CQ of the period by itself, a new multiplier first, otherwise a new station, never a dupe.
 
+### Even and odd periods
+
+You transmit in the even or the odd periods (**Tx even/1st**) and receive in the others. While you call CQ you therefore do not hear the stations transmitting in your own period, and they do not hear you either.
+
+- **Listening check:** after 3 CQs in a row without an answer, WSJT-SWISS 3 skips one transmission to listen to your own period. A line "Swiss XMAS: listening in own Tx period" shows it in the Band Activity. The stations heard appear with the usual colours, and **Best S+P** may answer a new multiplier. You can switch the listening check off under **View**.
+- **Changing period:** WSJT-SWISS 3 remembers for 5 minutes in which period each station transmits. When clearly more is to be had in your own period (a new multiplier counts twice), the status bar shows **Change Tx period?** in red. A click switches **Tx even/1st**.
+- In the cantons window, the stations in *italics* transmit in your own period: you do not hear them while you call CQ.
+
 **New Call on Band** is enabled in the default highlighting scheme under **File → Settings → Colors**. It marks a callsign you have not worked on that band. Saved highlighting choices are retained when upgrading or importing settings; use **Reset Highlighting** or tick the option yourself if your existing profile has it disabled.
 
 ### Second contest day

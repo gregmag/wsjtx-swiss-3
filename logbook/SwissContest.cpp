@@ -1,6 +1,7 @@
 #include "SwissContest.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <QFile>
 #include <QSaveFile>
 #include <QTextStream>
@@ -272,4 +273,64 @@ auto SwissContest::status (QString const& call, QString const& band, QDate const
   auto c = canton (call);
   if (c.isEmpty ()) return Status::UnknownCanton;
   return canton_worked (c, band, day) ? Status::NewCall : Status::NewMultiplier;
+}
+
+int SwissContest::parity_of_time (unsigned seconds_of_day, double tr_period)
+{
+  if (tr_period <= 0.) return 0;
+  // the time of an FT4 decode is the period start truncated to whole
+  // seconds, e.g. 7 for 7.5 s, so round to the nearest period
+  return static_cast<int> (std::lround (seconds_of_day / tr_period)) % 2;
+}
+
+void SwissContest::heard (QString const& call0, int parity, bool cq, QDateTime const& when)
+{
+  auto call = normalized_call (call0);
+  if (call.size () < 3 || call.contains ('.') || parity < 0 || parity > 1) return;
+  heard_[call] = Heard {parity, cq, when};
+}
+
+int SwissContest::parity (QString const& call, QDateTime const& now, int max_age) const
+{
+  auto pos = heard_.find (normalized_call (call));
+  if (pos == heard_.end () || !pos->when.isValid () || pos->when.secsTo (now) > max_age) return -1;
+  return pos->parity;
+}
+
+auto SwissContest::parity_load (int parity, QString const& band, QDateTime const& now, int max_age) const -> ParityLoad
+{
+  ParityLoad load {0, 0, 0};
+  auto const day = now.date ();
+  for (auto pos = heard_.begin (); pos != heard_.end (); ++pos)
+    {
+      if (!pos->cq || pos->parity != parity || !pos->when.isValid ()
+          || pos->when.secsTo (now) > max_age || pos->when > now.addSecs (60))
+        {
+          continue;
+        }
+      switch (status (pos.key (), band, day))
+        {
+        case Status::Dupe:
+          break;
+        case Status::NewMultiplier:
+          ++load.cq_stations;
+          ++load.new_multipliers;
+          load.value += 2;
+          break;
+        default:
+          ++load.cq_stations;
+          ++load.value;
+          break;
+        }
+    }
+  return load;
+}
+
+bool SwissContest::suggest_parity_flip (int my_tx_parity, QString const& band, QDateTime const& now) const
+{
+  if (my_tx_parity < 0 || my_tx_parity > 1) return false;
+  auto const own = parity_load (my_tx_parity, band, now);
+  auto const other = parity_load (1 - my_tx_parity, band, now);
+  // some hysteresis, a change of parity is not free
+  return own.value >= other.value + 2;
 }
