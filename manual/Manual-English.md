@@ -72,6 +72,25 @@ The "1A" before the canton is part of the message format and has no meaning.
 
 Completed QSOs are entered in the contest log automatically, with **599** and the canton as report (e.g. "599 BE"). You can see the contest log under **View → Contest log**.
 
+### Cantons, multipliers and dupes
+
+The USKA rules count one point per QSO and one multiplier per canton **and band** (80 m and 40 m). A station counts once per band, in FT4 **or** FT8. Each day is a contest of its own.
+
+WSJT-SWISS 3 shows this in the Band Activity, based on the contest log of the day and the current band (not on the ADIF log of all years):
+
+| CQ line | Meaning |
+|---|---|
+| Magenta, `BE +MULT` | Canton not yet worked on this band: a new multiplier, the most valuable QSO. |
+| Turquoise, `BE` | New station, canton already worked on this band. |
+| Turquoise, `??` | Canton not known yet. |
+| Grey, `BE DUPE` | Already worked on this band today, in FT4 or FT8: no points. |
+
+A CQ carries only the locator. The canton comes from the **canton book**: WSJT-SWISS 3 remembers the canton each station sends in the exchanges heard on the band (e.g. `HB9AAA HB9BBB 1A BE`: HB9BBB is in BE). The book is kept from day to day and year to year (file `swiss_cantons.txt` in the log folder).
+
+The status bar shows `Cantons 80m 14/26 · 40m 9/26`. A click on it (or **View → Swiss XMAS cantons ...**) opens the details: the cantons worked on each band, the points of the day, and for each canton missing on the current band the known stations of that canton not yet worked there. This helps to decide when to change band: a station worked on 80 m counts again on 40 m.
+
+The **Best S+P** button works in FT4 and FT8: armed while you call, it answers the most valuable CQ of the period by itself, a new multiplier first, otherwise a new station, never a dupe.
+
 **New Call on Band** is enabled in the default highlighting scheme under **File → Settings → Colors**. It marks a callsign you have not worked on that band. Saved highlighting choices are retained when upgrading or importing settings; use **Reset Highlighting** or tick the option yourself if your existing profile has it disabled.
 
 ### Second contest day

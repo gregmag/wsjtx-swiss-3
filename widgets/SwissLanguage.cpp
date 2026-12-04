@@ -275,6 +275,42 @@ namespace
      "L'USKA ha ricevuto il tuo log per «%1» (categoria %2).\n\n"
      "Una conferma con il log allegato viene inviata a %3; è la ricevuta ufficiale. "
      "Se non arriva, controlla la cartella dello spam."},
+
+    // cantons worked, canton book
+    {"Swiss XMAS cantons ...",
+     "Swiss-XMAS-Kantone ...",
+     "Cantons du Swiss XMAS ...",
+     "Cantoni dello Swiss XMAS ..."},
+    {"Swiss XMAS cantons",
+     "Swiss-XMAS-Kantone",
+     "Cantons du Swiss XMAS",
+     "Cantoni dello Swiss XMAS"},
+    {"Cantons", "Kantone", "Cantons", "Cantoni"},
+    {"Not yet worked on %1: %2\nClick for the details.",
+     "Noch nicht gearbeitet auf %1: %2\nKlicke für die Einzelheiten.",
+     "Pas encore contactés sur %1 : %2\nClique pour le détail.",
+     "Non ancora collegati su %1: %2\nClicca per i dettagli."},
+    {"Today (UTC): %1 QSOs × %2 multipliers = %3 points",
+     "Heute (UTC): %1 QSOs × %2 Multiplikatoren = %3 Punkte",
+     "Aujourd'hui (UTC) : %1 QSO × %2 multiplicateurs = %3 points",
+     "Oggi (UTC): %1 QSO × %2 moltiplicatori = %3 punti"},
+    {"Each contest day counts on its own. A canton counts once per band, "
+     "a station once per band in FT4 or FT8.",
+     "Jeder Contest-Tag zählt für sich. Ein Kanton zählt einmal pro Band, "
+     "eine Station einmal pro Band in FT4 oder FT8.",
+     "Chaque jour de concours compte séparément. Un canton compte une fois par bande, "
+     "une station une fois par bande, en FT4 ou en FT8.",
+     "Ogni giorno di contest conta a sé. Un cantone conta una volta per banda, "
+     "una stazione una volta per banda in FT4 o FT8."},
+    {"Canton", "Kanton", "Canton", "Cantone"},
+    {"Stations to call on %1",
+     "Stationen zum Anrufen auf %1",
+     "Stations à appeler sur %1",
+     "Stazioni da chiamare su %1"},
+    {"Canton book: %1 stations, learned from the exchanges heard on the band.",
+     "Kantonsbuch: %1 Stationen, gelernt aus den auf dem Band gehörten Kontrollgruppen.",
+     "Carnet de cantons : %1 stations, apprises des échanges entendus sur la bande.",
+     "Libro dei cantoni: %1 stazioni, apprese dagli scambi ascoltati in banda."},
   };
 
   // Until the operator chooses: the Windows language if it is one of the

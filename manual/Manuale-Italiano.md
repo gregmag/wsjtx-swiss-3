@@ -72,6 +72,25 @@ L'«1A» davanti al cantone fa parte del formato dei messaggi e non ha alcun sig
 
 I QSO conclusi vengono inseriti automaticamente nel log del contest, con **599** e il cantone come rapporto (ad es. «599 BE»). Il log del contest si trova in **View → Contest log**.
 
+### Cantoni, moltiplicatori e doppi
+
+Il regolamento dell'USKA conta un punto per QSO e un moltiplicatore per cantone **e per banda** (80 m e 40 m). Una stazione conta una sola volta per banda, in FT4 **o** in FT8. Ogni giornata è un contest a sé.
+
+WSJT-SWISS 3 ne tiene conto nella Band Activity, in base al log del contest del giorno e alla banda attuale (non al log ADIF di tutti gli anni):
+
+| Riga di CQ | Significato |
+|---|---|
+| Magenta, `BE +MULT` | Cantone non ancora collegato su questa banda: nuovo moltiplicatore, il QSO più prezioso. |
+| Turchese, `BE` | Nuova stazione, cantone già collegato su questa banda. |
+| Turchese, `??` | Cantone ancora sconosciuto. |
+| Grigio, `BE DUPE` | Già collegata oggi su questa banda, in FT4 o FT8: nessun punto. |
+
+Un CQ contiene solo il locatore. Il cantone viene dal **libro dei cantoni**: WSJT-SWISS 3 ricorda il cantone che ogni stazione invia negli scambi ascoltati in banda (ad es. `HB9AAA HB9BBB 1A BE`: HB9BBB è in BE). Il libro viene conservato da un giorno e da un anno all'altro (file `swiss_cantons.txt` nella cartella dei log).
+
+La barra di stato mostra `Cantoni 80m 14/26 · 40m 9/26`. Un clic (oppure **View → Cantoni dello Swiss XMAS ...**) apre i dettagli: i cantoni collegati su ogni banda, i punti del giorno e, per ogni cantone che manca sulla banda attuale, le stazioni note di quel cantone non ancora collegate lì. Aiuta a decidere quando cambiare banda: una stazione collegata su 80 m conta di nuovo su 40 m.
+
+Il pulsante **Best S+P** funziona in FT4 e in FT8: se lo armi mentre chiami, risponde da solo al CQ più prezioso del periodo, prima un nuovo moltiplicatore, altrimenti una nuova stazione, mai un doppio.
+
 ### Seconda giornata del contest
 
 Le due giornate digitali sono contest separati con invii dei log separati. Il secondo giorno puoi collegare di nuovo le stazioni del primo giorno.

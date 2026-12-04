@@ -72,6 +72,25 @@ Das «1A» vor dem Kanton gehört zum Nachrichtenformat und hat keine Bedeutung.
 
 Abgeschlossene QSOs werden automatisch ins Contest-Log eingetragen, mit **599** und dem Kanton als Rapport (z. B. «599 BE»). Das Contest-Log siehst du unter **View → Contest log**.
 
+### Kantone, Multiplikatoren und Doppelverbindungen
+
+Das USKA-Reglement zählt einen Punkt pro QSO und einen Multiplikator pro Kanton **und Band** (80 m und 40 m). Eine Station zählt pro Band nur einmal, in FT4 **oder** FT8. Jeder Tag ist ein eigener Wettbewerb.
+
+WSJT-SWISS 3 berücksichtigt das in der Band Activity. Massgebend sind das Contest-Log des Tages und das aktuelle Band (nicht das ADIF-Log aller Jahre):
+
+| CQ-Zeile | Bedeutung |
+|---|---|
+| Magenta, `BE +MULT` | Kanton auf diesem Band noch nicht gearbeitet: neuer Multiplikator, das wertvollste QSO. |
+| Türkis, `BE` | Neue Station, Kanton auf diesem Band schon gearbeitet. |
+| Türkis, `??` | Kanton noch unbekannt. |
+| Grau, `BE DUPE` | Heute auf diesem Band schon gearbeitet, in FT4 oder FT8: keine Punkte. |
+
+Ein CQ enthält nur den Locator. Der Kanton kommt aus dem **Kantonsbuch**: WSJT-SWISS 3 merkt sich den Kanton, den jede Station in den auf dem Band gehörten Kontrollgruppen sendet (z. B. `HB9AAA HB9BBB 1A BE`: HB9BBB ist in BE). Das Buch bleibt von Tag zu Tag und von Jahr zu Jahr erhalten (Datei `swiss_cantons.txt` im Log-Ordner).
+
+Die Statusleiste zeigt `Kantone 80m 14/26 · 40m 9/26`. Ein Klick darauf (oder **View → Swiss-XMAS-Kantone ...**) öffnet die Einzelheiten: die gearbeiteten Kantone pro Band, die Punkte des Tages und für jeden Kanton, der auf dem aktuellen Band fehlt, die bekannten Stationen dieses Kantons, die dort noch nicht gearbeitet sind. Das hilft beim Bandwechsel: Eine auf 80 m gearbeitete Station zählt auf 40 m wieder.
+
+Der Knopf **Best S+P** funktioniert in FT4 und FT8: Wenn du ihn beim Anrufen scharf machst, antwortet er selbst auf den wertvollsten CQ der Periode, zuerst auf einen neuen Multiplikator, sonst auf eine neue Station, nie auf eine Doppelverbindung.
+
 ### Zweiter Contest-Tag
 
 Die beiden digitalen Contest-Tage sind getrennte Contests mit getrennter Logeinsendung. Stationen vom ersten Tag darfst du am zweiten Tag wieder arbeiten.

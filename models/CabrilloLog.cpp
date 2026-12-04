@@ -334,3 +334,23 @@ auto CabrilloLog::unique_DXCC_entities (AD1CCty const * countries) const -> work
     }
   return entities;
 }
+
+auto CabrilloLog::qsos () const -> QList<QSO>
+{
+  QSqlQuery q;
+  SQL_error_check (q, static_cast<bool (QSqlQuery::*) (QString const&)> (&QSqlQuery::exec),
+                   "SELECT frequency, mode, \"when\", call, exchange_rcvd FROM cabrillo_log_v2 ORDER BY \"when\"");
+  QList<QSO> result;
+  while (q.next ())
+    {
+      QDateTime when;
+      if (!q.value (2).isNull ())
+        {
+          // "when" holds seconds since the epoch, see add_QSO
+          when = QDateTime::fromMSecsSinceEpoch (q.value (2).toULongLong () * 1000ull, Qt::UTC);
+        }
+      result << QSO {q.value (0).value<Radio::Frequency> (), q.value (1).toString (), when
+          , q.value (3).toString (), q.value (4).toString ()};
+    }
+  return result;
+}

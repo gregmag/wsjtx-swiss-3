@@ -5,11 +5,12 @@
 #include <QSet>
 #include <QPair>
 #include <QString>
+#include <QList>
+#include <QDateTime>
 #include "Radio.hpp"
 #include "pimpl_h.hpp"
 
 class Configuration;
-class QDateTime;
 class QSqlTableModel;
 class QTextStream;
 class AD1CCty;
@@ -23,6 +24,15 @@ public:
   using Frequency = Radio::Frequency;
   using worked_item = QPair<QString, QString>;
   using worked_set = QSet<worked_item>;
+
+  struct QSO
+  {
+    Frequency frequency;
+    QString mode;
+    QDateTime when;             // UTC
+    QString call;
+    QString exchange_rcvd;
+  };
 
   explicit CabrilloLog (Configuration const *, QObject * parent = nullptr);
   ~CabrilloLog ();
@@ -39,6 +49,8 @@ public:
   void reset ();
   void export_qsos (QTextStream&) const;
   worked_set unique_DXCC_entities (AD1CCty const *) const;
+  // all QSOs of the log, oldest first
+  QList<QSO> qsos () const;
 
   Q_SIGNAL void data_changed () const;
   Q_SIGNAL void qso_count_changed (int) const;
