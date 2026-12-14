@@ -274,6 +274,7 @@ set (wsjt_qt_CXXSRCS
   widgets/SettingsImportDialog.cpp
   widgets/UskaSubmitDialog.cpp
   widgets/SwissLanguage.cpp
+  widgets/LogViewer.cpp
   EqualizationToolsDialog.cpp
   widgets/DoubleClickablePushButton.cpp
   widgets/DoubleClickableRadioButton.cpp
@@ -282,6 +283,7 @@ set (wsjt_qt_CXXSRCS
   Network/FileDownload.cpp
   Network/FoxVerifier.cpp
   Network/Cloudlog.cpp
+  Network/QrzLogbook.cpp
   Network/eqsl.cpp
   models/DecodeHighlightingModel.cpp
   widgets/DecodeHighlightingListView.cpp
@@ -300,6 +302,7 @@ set (wsjt_qt_CXXSRCS
   logbook/Multiplier.cpp
   logbook/SwissContest.cpp
   logbook/CallRanker.cpp
+  logbook/AdifRecords.cpp
   Network/NetworkAccessManager.cpp
   widgets/LazyFillComboBox.cpp
   widgets/CheckableItemComboBox.cpp

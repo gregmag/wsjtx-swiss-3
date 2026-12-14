@@ -91,6 +91,18 @@ Die Statusleiste zeigt `Kantone 80m 14/26 · 40m 9/26`. Ein Klick darauf (oder *
 
 Der Knopf **Best S+P** funktioniert in FT4 und FT8: Wenn du ihn beim Anrufen scharf machst, antwortet er selbst auf den wertvollsten CQ der Periode, zuerst auf einen neuen Multiplikator, sonst auf eine neue Station, nie auf eine Doppelverbindung.
 
+### QSO-Log und QRZ.com
+
+**View → QSO-Log ...** zeigt alle geloggten QSOs (das ADIF-Log `wsjtx_log.adi`), die neuesten zuerst. Das Suchfeld filtert alle Spalten: Rufzeichen, Datum, Band, Mode, Locator. Ein Klick auf einen Spaltenkopf sortiert.
+
+Die Knöpfe wirken auf die markierten QSOs, sonst auf alle angezeigten:
+
+- **ADIF exportieren ...** schreibt eine ADIF-Datei. Ohne QRZ.com-Abo importierst du diese Datei auf QRZ.com (My Logbook → Settings → Import).
+- **An QRZ.com senden** sendet die QSOs, die noch nicht dort sind. Die Spalte **QRZ** zeigt ✓ für die dort vorhandenen (auch wenn sie schon dort waren), **!** bei einem Fehler (Meldung als Tooltip).
+- **QRZ.com-Einstellungen ...**: der **API-Schlüssel** deines Logbuchs (auf QRZ.com: My Logbook → Settings) und die Option **Jedes geloggte QSO automatisch senden**.
+
+QRZ.com erlaubt die API nur für Logbücher, deren Besitzer ein Abo ab Stufe XML hat. Ohne Abo wird das Senden abgelehnt: nimm dann den ADIF-Export. Der Schlüssel steht im Klartext in der Einstellungsdatei, wie die anderen Einstellungen von WSJT-X.
+
 ### Best S+P: den richtigen CQ wählen
 
 **Best S+P** funktioniert in FT4 und FT8, im Contest wie im normalen Betrieb. Scharf gemacht, antwortet es auf den CQ der Periode mit dem besten Produkt **Wert × Chance**:

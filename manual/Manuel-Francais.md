@@ -91,6 +91,18 @@ La barre d'état affiche `Cantons 80m 14/26 · 40m 9/26`. Un clic (ou **View →
 
 Le bouton **Best S+P** fonctionne en FT4 et en FT8 : armé pendant que tu appelles, il répond tout seul au CQ le plus rentable de la période, d'abord un nouveau multiplicateur, sinon une nouvelle station, jamais un doublon.
 
+### Log des QSO et QRZ.com
+
+**View → Log des QSO ...** affiche tous les QSO enregistrés (le log ADIF `wsjtx_log.adi`), du plus récent au plus ancien. Le champ de recherche filtre toutes les colonnes : indicatif, date, bande, mode, locator. Un clic sur un en-tête trie la colonne.
+
+Les boutons agissent sur les QSO sélectionnés, ou sur tous ceux affichés si rien n'est sélectionné :
+
+- **Exporter en ADIF ...** écrit un fichier ADIF. Sans abonnement QRZ.com, importe ce fichier sur QRZ.com (My Logbook → Settings → Import).
+- **Envoyer à QRZ.com** envoie les QSO qui n'y sont pas encore. La colonne **QRZ** montre ✓ pour ceux qui y sont (y compris s'ils y étaient déjà), **!** en cas d'erreur (message en info-bulle).
+- **Réglages QRZ.com ...** : la **clé API** de ton logbook (sur QRZ.com : My Logbook → Settings) et l'option **Envoyer automatiquement chaque QSO enregistré**.
+
+QRZ.com n'autorise son API qu'aux logbooks dont le propriétaire a un abonnement de niveau XML ou supérieur. Sans abonnement, l'envoi est refusé : utilise l'export ADIF. La clé est enregistrée en clair dans le fichier de réglages, comme les autres réglages de WSJT-X.
+
 ### Best S+P : choisir le bon CQ
 
 **Best S+P** fonctionne en FT4 et en FT8, en concours comme en trafic normal. Armé, il répond au CQ de la période qui offre le meilleur produit **valeur × chance** :

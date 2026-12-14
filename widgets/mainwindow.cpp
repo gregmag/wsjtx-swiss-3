@@ -116,6 +116,9 @@
 #include "UskaSubmitDialog.hpp"
 #include "SwissLanguage.hpp"
 #include "models/DecodeHighlightingModel.hpp"
+#include "LogViewer.hpp"
+#include "Network/QrzLogbook.hpp"
+#include "logbook/AdifRecords.hpp"
 #include "Network/Cloudlog.hpp"
 #include "ui_mainwindow.h"
 #include "moc_mainwindow.cpp"
@@ -582,6 +585,25 @@ MainWindow::MainWindow(QDir const& temp_directory, bool multiple,
   m_bestSPChainAction->setCheckable (true);
   m_bestSPChainAction->setChecked (false);
   ui->menuView->insertAction (ui->fox_log_action, m_bestSPChainAction);
+
+  // QSO log window, QRZ.com logbook upload
+  m_qrz = new QrzLogbook {&m_network_manager, this};
+  m_qrz->set_key (m_settings->value ("QRZLogbookKey").toString ());
+  m_qrz->set_sent_path (m_config.writeable_data_dir ().absoluteFilePath ("qrz_uploaded.txt"));
+  if (m_settings->contains ("QRZLogbookEndpoint")) // for tests only
+    {
+      m_qrz->set_endpoint (QUrl {m_settings->value ("QRZLogbookEndpoint").toString ()});
+    }
+  connect (m_qrz, &QrzLogbook::uploaded, this, [this] (QString const& key, bool ok, QString const& message) {
+      if (!ok) showStatusMessage (swiss::t ("QRZ.com: %1").arg (message));
+      else showStatusMessage (swiss::t ("QRZ.com: %1 sent").arg (key.section ('|', 0, 0)));
+    });
+  m_logViewerAction = new QAction {swiss::t ("QSO log ..."), this};
+  ui->menuView->insertAction (ui->contest_log_action, m_logViewerAction);
+  connect (m_logViewerAction, &QAction::triggered, this, [this] {
+      auto viewer = new LogViewer {m_logBook.path (), m_qrz, m_settings, this};
+      viewer->show ();
+    });
   setUnifiedTitleAndToolBarOnMac (true);
   createStatusBar();
   add_child_to_event_filter (this);
@@ -10787,6 +10809,12 @@ void MainWindow::acceptQSO (QDateTime const& QSO_date_off, QString const& call, 
   if (m_config.cloudlog_enabled())
   {
     m_cloudlog.logQso(ADIF);
+  }
+
+  // Send to the QRZ.com logbook if enabled (QSO log window, QRZ.com settings)
+  if (m_settings->value ("QRZAutoUpload", false).toBool () && m_qrz->key ().size ())
+  {
+    m_qrz->upload (ADIF, Adif::parse_record (ADIF).key ());
   }
 
   // Log to eqsl.cc
