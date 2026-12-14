@@ -274,6 +274,7 @@ set (wsjt_qt_CXXSRCS
   widgets/SettingsImportDialog.cpp
   widgets/UskaSubmitDialog.cpp
   widgets/SwissLanguage.cpp
+  widgets/LogViewer.cpp
   EqualizationToolsDialog.cpp
   widgets/DoubleClickablePushButton.cpp
   widgets/DoubleClickableRadioButton.cpp
@@ -282,6 +283,7 @@ set (wsjt_qt_CXXSRCS
   Network/FileDownload.cpp
   Network/FoxVerifier.cpp
   Network/Cloudlog.cpp
+  Network/QrzLogbook.cpp
   Network/eqsl.cpp
   models/DecodeHighlightingModel.cpp
   widgets/DecodeHighlightingListView.cpp
@@ -300,6 +302,7 @@ set (wsjt_qt_CXXSRCS
   logbook/Multiplier.cpp
   logbook/SwissContest.cpp
   logbook/CallRanker.cpp
+  logbook/AdifRecords.cpp
   Network/NetworkAccessManager.cpp
   widgets/LazyFillComboBox.cpp
   widgets/CheckableItemComboBox.cpp
@@ -1735,10 +1738,12 @@ set_target_properties (wsjtx PROPERTIES
   MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}
   MACOSX_BUNDLE_SHORT_VERSION_STRING "v${wsjtx_VERSION}"
   MACOSX_BUNDLE_LONG_VERSION_STRING "Version ${wsjtx_VERSION}"
-  MACOSX_BUNDLE_BUNDLE_NAME "${PROJECT_BUNDLE_NAME}"
+  # WSJT-SWISS: own name and identifier on macOS, so that it installs
+  # beside an official WSJT-X instead of replacing it
+  MACOSX_BUNDLE_BUNDLE_NAME "WSJT-SWISS 3"
   MACOSX_BUNDLE_BUNDLE_EXECUTABLE_NAME "${PROJECT_NAME}"
   MACOSX_BUNDLE_COPYRIGHT "${PROJECT_COPYRIGHT}"
-  MACOSX_BUNDLE_GUI_IDENTIFIER "org.k1jt.wsjtx"
+  MACOSX_BUNDLE_GUI_IDENTIFIER "swiss.magnin.wsjtx-swiss3"
   )
 
 target_include_directories (wsjtx PRIVATE ${FFTW3_INCLUDE_DIRS})

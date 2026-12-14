@@ -80,6 +80,7 @@ class QSharedMemory;
 class QSplashScreen;
 class QSettings;
 class QTextBrowser;
+class QrzLogbook;
 class QDialog;
 class QLineEdit;
 class QFont;
@@ -822,6 +823,10 @@ private:
   // Best S+P: which CQ to answer, see CallRanker
   CallRanker m_callRanker;
   QAction * m_bestSPChainAction; // re-arm Best S+P after each QSO
+
+  // QSO log window and QRZ.com logbook upload
+  QAction * m_logViewerAction;
+  QrzLogbook * m_qrz;
   double m_bestSPScore {0.};
   bool m_bestSPPicked {false};
   QString m_bestSPTriesCall;     // "call|Tx number" of the repeated message
