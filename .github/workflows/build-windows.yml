@@ -197,10 +197,19 @@ jobs:
         run: ctest --output-on-failure --output-junit ctest-results.xml
         working-directory: wsjtx-build
 
+      # Only a summary for the run page: never fail the build for it. The
+      # runner image may come without python3 (December 2026).
       - name: Publish test summary
         if: always() && steps.ctest.conclusion != 'skipped'
+        continue-on-error: true
         working-directory: wsjtx-build
-        run: python3 ../.github/scripts/publish-ctest-summary.py "Windows x86_64" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          PY="$(command -v python3 || command -v python || command -v py || true)"
+          if [ -n "$PY" ]; then
+            "$PY" ../.github/scripts/publish-ctest-summary.py "Windows x86_64" >> "$GITHUB_STEP_SUMMARY" || true
+          else
+            echo "No Python on the runner: test summary skipped"
+          fi
 
       - name: Upload test results
         if: always() && steps.ctest.conclusion != 'skipped'
