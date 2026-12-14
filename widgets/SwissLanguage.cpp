@@ -348,6 +348,24 @@ namespace
      "<i>Kursiv</i>: in deiner eigenen Sendeperiode gehört, also nicht hörbar, während du CQ rufst.",
      "<i>Italique</i> : entendue dans ta propre période d'émission, donc inaudible pendant tes CQ.",
      "<i>Corsivo</i>: sentita nel tuo stesso periodo di trasmissione, quindi non udibile mentre chiami CQ."},
+
+    // Best S+P
+    {"Best S+P: chain automatically",
+     "Best S+P: automatisch weitermachen",
+     "Best S+P : enchaîner automatiquement",
+     "Best S+P: concatenare automaticamente"},
+    {"%1 is working %2: stopped calling",
+     "%1 arbeitet mit %2: Anruf beendet",
+     "%1 travaille avec %2 : appel abandonné",
+     "%1 lavora con %2: chiamata interrotta"},
+    {"%1 did not answer: stopped calling",
+     "%1 hat nicht geantwortet: Anruf beendet",
+     "%1 n'a pas répondu : appel abandonné",
+     "%1 non ha risposto: chiamata interrotta"},
+    {"Best S+P: %1 (score %2)",
+     "Best S+P: %1 (Wert %2)",
+     "Best S+P : %1 (score %2)",
+     "Best S+P: %1 (punteggio %2)"},
   };
 
   // Until the operator chooses: the Windows language if it is one of the

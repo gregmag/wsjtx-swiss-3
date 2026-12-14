@@ -91,6 +91,19 @@ La barra di stato mostra `Cantoni 80m 14/26 · 40m 9/26`. Un clic (oppure **View
 
 Il pulsante **Best S+P** funziona in FT4 e in FT8: se lo armi mentre chiami, risponde da solo al CQ più prezioso del periodo, prima un nuovo moltiplicatore, altrimenti una nuova stazione, mai un doppio.
 
+### Best S+P: scegliere il CQ giusto
+
+**Best S+P** funziona in FT4 e FT8, in contest come nel traffico normale. Armato, risponde al CQ del periodo con il miglior prodotto **valore × probabilità**:
+
+- **valore**: prima un nuovo moltiplicatore o un nuovo DXCC, poi una nuova zona o un nuovo locatore, poi una nuova stazione. In contest un doppio non vale nulla; fuori contest una stazione già collegata conserva un piccolo valore;
+- **probabilità**: un segnale forte conta più di uno debole (una stazione che ricevi a −12 dB ti sente circa una volta su due). Una stazione con pile-up, occupata con qualcun altro o chiamata invano negli ultimi 5 minuti conta meno.
+
+La scelta può cambiare durante il periodo, finché la tua trasmissione non è iniziata. La barra di stato mostra la stazione scelta e il suo punteggio.
+
+**Interruzione:** appena la stazione chiamata lavora con qualcun altro, la chiamata si ferma («X lavora con Y: chiamata interrotta»).
+
+**Concatenare** (View → **Best S+P: concatenare automaticamente**, disattivato per default): dopo ogni QSO o dopo 3 chiamate senza risposta, Best S+P si riarma da solo e passa al miglior CQ successivo, attivando la trasmissione. Resta alla radio: lo chiede lo spirito OM del regolamento.
+
 ### Periodi pari e dispari
 
 Trasmetti nei periodi pari o dispari (**Tx even/1st**) e ricevi negli altri. Mentre chiami CQ non senti quindi le stazioni che trasmettono nel tuo stesso periodo, e nemmeno loro sentono te.

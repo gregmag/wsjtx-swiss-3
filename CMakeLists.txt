@@ -299,6 +299,7 @@ set (wsjt_qt_CXXSRCS
   logbook/WorkedBefore.cpp
   logbook/Multiplier.cpp
   logbook/SwissContest.cpp
+  logbook/CallRanker.cpp
   Network/NetworkAccessManager.cpp
   widgets/LazyFillComboBox.cpp
   widgets/CheckableItemComboBox.cpp

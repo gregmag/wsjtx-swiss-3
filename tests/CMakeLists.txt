@@ -50,3 +50,7 @@ set_tests_properties (test_export_cabrillo_dialog PROPERTIES ENVIRONMENT "QT_QPA
 add_executable (test_swiss_contest test_swiss_contest.cpp ${CMAKE_SOURCE_DIR}/logbook/SwissContest.cpp)
 target_link_libraries (test_swiss_contest Qt5::Test Qt5::Core)
 add_test (test_swiss_contest test_swiss_contest)
+
+add_executable (test_call_ranker test_call_ranker.cpp ${CMAKE_SOURCE_DIR}/logbook/CallRanker.cpp)
+target_link_libraries (test_call_ranker Qt5::Test Qt5::Core)
+add_test (test_call_ranker test_call_ranker)
