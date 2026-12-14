@@ -115,6 +115,10 @@
 #include "ExportCabrillo.h"
 #include "UskaSubmitDialog.hpp"
 #include "SwissLanguage.hpp"
+#include "models/DecodeHighlightingModel.hpp"
+#include "LogViewer.hpp"
+#include "Network/QrzLogbook.hpp"
+#include "logbook/AdifRecords.hpp"
 #include "Network/Cloudlog.hpp"
 #include "ui_mainwindow.h"
 #include "moc_mainwindow.cpp"
@@ -577,6 +581,29 @@ MainWindow::MainWindow(QDir const& temp_directory, bool multiple,
   m_swissListenAction->setCheckable (true);
   m_swissListenAction->setChecked (true);
   ui->menuView->insertAction (ui->fox_log_action, m_swissListenAction);
+  m_bestSPChainAction = new QAction {swiss::t ("Best S+P: chain automatically"), this};
+  m_bestSPChainAction->setCheckable (true);
+  m_bestSPChainAction->setChecked (false);
+  ui->menuView->insertAction (ui->fox_log_action, m_bestSPChainAction);
+
+  // QSO log window, QRZ.com logbook upload
+  m_qrz = new QrzLogbook {&m_network_manager, this};
+  m_qrz->set_key (m_settings->value ("QRZLogbookKey").toString ());
+  m_qrz->set_sent_path (m_config.writeable_data_dir ().absoluteFilePath ("qrz_uploaded.txt"));
+  if (m_settings->contains ("QRZLogbookEndpoint")) // for tests only
+    {
+      m_qrz->set_endpoint (QUrl {m_settings->value ("QRZLogbookEndpoint").toString ()});
+    }
+  connect (m_qrz, &QrzLogbook::uploaded, this, [this] (QString const& key, bool ok, QString const& message) {
+      if (!ok) showStatusMessage (swiss::t ("QRZ.com: %1").arg (message));
+      else showStatusMessage (swiss::t ("QRZ.com: %1 sent").arg (key.section ('|', 0, 0)));
+    });
+  m_logViewerAction = new QAction {swiss::t ("QSO log ..."), this};
+  ui->menuView->insertAction (ui->contest_log_action, m_logViewerAction);
+  connect (m_logViewerAction, &QAction::triggered, this, [this] {
+      auto viewer = new LogViewer {m_logBook.path (), m_qrz, m_settings, this};
+      viewer->show ();
+    });
   setUnifiedTitleAndToolBarOnMac (true);
   createStatusBar();
   add_child_to_event_filter (this);
@@ -1490,6 +1517,7 @@ void MainWindow::writeSettings()
   m_settings->setValue("MRUdir", m_path);
   m_settings->setValue("TxFirst",m_txFirst);
   m_settings->setValue ("SwissListenCheck", m_swissListenAction->isChecked ());
+  m_settings->setValue ("BestSPChain", m_bestSPChainAction->isChecked ());
   m_settings->setValue("DXcall",ui->dxCallEntry->text());
   m_settings->setValue("DXgrid",ui->dxGridEntry->text());
   m_settings->setValue("AstroDisplayed", m_astroWidget && m_astroWidget->isVisible());
@@ -1735,6 +1763,7 @@ void MainWindow::readSettings()
   m_path = m_settings->value("MRUdir", m_config.save_directory ().absolutePath ()).toString ();
   m_txFirst = m_settings->value("TxFirst",false).toBool();
   m_swissListenAction->setChecked (m_settings->value ("SwissListenCheck", true).toBool ());
+  m_bestSPChainAction->setChecked (m_settings->value ("BestSPChain", false).toBool ());
   auto displayAstro = m_settings->value ("AstroDisplayed", false).toBool ();
   auto displayMsgAvg = m_settings->value ("MsgAvgDisplayed", false).toBool ();
   auto displayFoxLog = m_settings->value ("FoxLogDisplayed", false).toBool ();
@@ -6382,6 +6411,21 @@ void MainWindow::readFromStdout()                             //readFromStdout
         }
       }
 
+      // Best S+P: who calls whom, see CallRanker; and stop calling a
+      // station that is working someone else
+      if (!decodedtext.isLowConfidence () && (m_mode == "FT8" || m_mode == "FT4")
+          && SpecOp::FOX != m_specOp && SpecOp::HOUND != m_specOp) {
+        auto const message = decodedtext.messageWords ().value (0);
+        m_callRanker.observe (message);
+        if (m_auto && m_hisCall.size ()
+            && (REPLYING == m_QSOProgress || REPORT == m_QSOProgress || ROGER_REPORT == m_QSOProgress)
+            && CallRanker::working_other (message, m_hisCall, m_config.my_callsign ())) {
+          QString to;
+          CallRanker::parse (message, &to, nullptr);
+          abandon_call (swiss::t ("%1 is working %2: stopped calling").arg (m_hisCall).arg (to));
+        }
+      }
+
 //Left (Band activity) window
       if(!bAvgMsg) {
         if(m_mode=="FT8" and SpecOp::FOX == m_specOp) {
@@ -7290,33 +7334,32 @@ void MainWindow::readFromStdout()                             //readFromStdout
           }
         });
 
-          if (m_bBestSPArmed && best_sp_available () && CALLING == m_QSOProgress && !ignored && !filtered) {
-            QString messagePriority=ui->decodedTextBrowser->CQPriority();
-            if (messagePriority!="") {
-              // Swiss XMAS: a canton not yet worked on the band is worth
-              // about as much as all QSOs so far, see SwissContest
-              if (messagePriority=="New Multiplier"
-                  and m_BestCQpriority!="New Multiplier"
-                  and (!(ui->actionFull_Duplex_Mode->isChecked() && m_txing))) {
-                m_BestCQpriority="New Multiplier";
+          // Best S+P: answer the CQ with the best value x chance of the
+          // period; a later decode replaces the choice when clearly
+          // better, until our transmission starts (see CallRanker)
+          if (m_bBestSPArmed && best_sp_available () && !ignored && !filtered
+              // after a pick the state follows the reply (REPLYING, or
+              // REPORT in the contest modes that skip the grid)
+              && (CALLING == m_QSOProgress || m_bestSPPicked)
+              && !(ui->actionFull_Duplex_Mode->isChecked() && m_txing)
+              && decodedtext.string ().contains (" CQ ")) {
+            QString const priority = ui->decodedTextBrowser->CQPriority ();
+            double const value = best_sp_value (priority);
+            QString deCall;
+            QString deGrid;
+            decodedtext.deCallAndGrid (/*out*/ deCall, deGrid);
+            if (value > 0. && deCall.size () && deCall != m_hisCall
+                && CallRanker::parse (decodedtext.messageWords ().value (0), nullptr, nullptr)) {
+              double const score = m_callRanker.score (value, deCall, decodedtext.snr (), m_TRperiod
+                                                       , QDateTime::currentDateTimeUtc (), m_config.my_callsign ());
+              if (score >= 0.05 && score > 1.2 * m_bestSPScore) {
+                m_bestSPScore = score;
+                m_BestCQpriority = priority;
+                m_bestSPPicked = true;
                 m_bDoubleClicked = true;
-                processMessage(decodedtext0);
-              }
-              if (messagePriority=="New Call on Band"
-                  and m_BestCQpriority!="New Call on Band"
-                  and m_BestCQpriority!="New Multiplier"
-                  and (!(ui->actionFull_Duplex_Mode->isChecked() && m_txing))) {
-                m_BestCQpriority="New Call on Band";
-                m_bDoubleClicked = true;
-                processMessage(decodedtext0);
-              }
-              if (messagePriority=="New DXCC"
-                  and m_BestCQpriority!="New DXCC"
-                  and m_BestCQpriority!="New Multiplier"
-                  and (!(ui->actionFull_Duplex_Mode->isChecked() && m_txing))) {
-                m_BestCQpriority="New DXCC";
-                m_bDoubleClicked = true;
-                processMessage(decodedtext0);
+                processMessage (decodedtext0);
+                if (m_bestSPChainAction->isChecked ()) auto_tx_mode (true);
+                showStatusMessage (swiss::t ("Best S+P: %1 (score %2)").arg (deCall).arg (score, 0, 'f', 2));
               }
             }
           }
@@ -7864,10 +7907,36 @@ void MainWindow::guiUpdate()
     // Swiss XMAS: now and then listen instead of calling CQ, see swiss_listen_check
     if (swiss_listen_check (ms / qint64 (1000. * m_TRperiod))) m_bTxTime = false;
 
+    // Best S+P chained: give up a station that did not answer our call
+    // (the same first message sent again and again)
+    if (m_bTxTime && 0 == g_iptt && !m_tune && m_bestSPChainAction->isChecked ()
+        && (REPLYING == m_QSOProgress || REPORT == m_QSOProgress) && m_hisCall.size ()
+        && m_hisCall + '|' + QString::number (m_ntx) == m_bestSPTriesCall
+        && m_bestSPTries >= best_sp_max_tries) {
+      abandon_call (swiss::t ("%1 did not answer: stopped calling").arg (m_hisCall));
+      m_bTxTime = false;
+    }
+
     if(g_iptt==0 and ((m_bTxTime and (fTR < 0.75) and (msgLength>0)) or m_tune)) {
       //### Allow late starts
       icw[0]=m_ncw;
       g_iptt = 1;
+      if (!m_tune) {
+        // count our calls to the same station without an answer: the
+        // same message again (REPORT when the grid is skipped, as in
+        // the contest modes)
+        auto const key = m_hisCall + '|' + QString::number (m_ntx);
+        if ((REPLYING == m_QSOProgress || REPORT == m_QSOProgress) && m_hisCall.size ()) {
+          if (key == m_bestSPTriesCall) ++m_bestSPTries;
+          else {
+            m_bestSPTriesCall = key;
+            m_bestSPTries = 1;
+          }
+        } else {
+          m_bestSPTriesCall.clear ();
+          m_bestSPTries = 0;
+        }
+      }
       if (SpecOp::FIELD_DAY == m_specOp && !m_tune) {
         // count the CQs in a row that nobody answered
         if (6 == m_ntx && CALLING == m_QSOProgress) ++m_swissUnansweredCQs;
@@ -7959,6 +8028,8 @@ void MainWindow::guiUpdate()
 
       if(best_sp_available () and m_bBestSPArmed) {
         m_BestCQpriority="";
+        m_bestSPScore = 0.;
+        m_bestSPPicked = false;
         m_bBestSPArmed=false;
         ui->pbBestSP->setStyleSheet ("");
       }
@@ -8560,7 +8631,12 @@ void MainWindow::guiUpdate()
       t.time().toString() + " ";
 //    QString utc = t.time().toString();      // UR for AL version use this and disable the 2 lines above
     ui->labUTC->setText(utc);
-    if(m_bBestSPArmed and (m_dateTimeBestSP.secsTo(t) >= 120)) on_pbBestSP_clicked(); //BestSP timeout
+    if(m_bBestSPArmed and !m_bestSPChainAction->isChecked () and (m_dateTimeBestSP.secsTo(t) >= 120)) on_pbBestSP_clicked(); //BestSP timeout
+    // Best S+P chained: armed again as soon as we are free
+    if (m_bestSPChainAction->isChecked () && best_sp_available () && !m_bBestSPArmed
+        && CALLING == m_QSOProgress && !m_transmitting && 0 == g_iptt) {
+      on_pbBestSP_clicked ();
+    }
     if(!m_monitoring and !m_diskData) ui->signal_meter_widget->setValue(0,0);
     m_sec0=nsec;
     displayDialFrequency ();
@@ -10735,6 +10811,12 @@ void MainWindow::acceptQSO (QDateTime const& QSO_date_off, QString const& call, 
     m_cloudlog.logQso(ADIF);
   }
 
+  // Send to the QRZ.com logbook if enabled (QSO log window, QRZ.com settings)
+  if (m_settings->value ("QRZAutoUpload", false).toBool () && m_qrz->key ().size ())
+  {
+    m_qrz->upload (ADIF, Adif::parse_record (ADIF).key ());
+  }
+
   // Log to eqsl.cc
   if (m_config.send_to_eqsl()) Eqsl->upload(m_config.eqsl_username(),m_config.eqsl_passwd(),m_config.eqsl_nickname(),call,mode,QSO_date_on,rpt_sent,m_config.bands ()->find (dial_freq),comments);
 
@@ -12074,7 +12156,8 @@ void MainWindow::reset_contest_log ()
 // canton (multiplier) and dupe, see DisplayText::appendSwissXmas.
 bool MainWindow::best_sp_available () const
 {
-  return m_mode == "FT4" || (m_mode == "FT8" && SpecOp::FIELD_DAY == m_specOp);
+  return (m_mode == "FT4" || m_mode == "FT8")
+    && SpecOp::FOX != m_specOp && SpecOp::HOUND != m_specOp;
 }
 
 namespace
@@ -12197,6 +12280,43 @@ QString MainWindow::swiss_cantons_html () const
     + "<br/>" + swiss::t ("Canton book: %1 stations, learned from the exchanges heard on the band.")
     .arg (swiss->book_size ()) + "</p>";
   return html;
+}
+
+// The value of answering a CQ, from its highlighting: what it adds to
+// the log. In the Swiss XMAS an empty priority is a dupe, elsewhere a
+// CQ without highlighting is still worth a QSO.
+double MainWindow::best_sp_value (QString const& priority) const
+{
+  using H = DecodeHighlightingModel::Highlight;
+  auto const is = [&priority] (H h) {return priority == DecodeHighlightingModel::highlight_name (h);};
+  if (priority == "New Multiplier") return 3.;
+  if (priority.isEmpty ()) return SpecOp::FIELD_DAY == m_specOp ? 0. : 0.4;
+  if (is (H::DXCC) || is (H::Continent)) return 3.;
+  if (is (H::DXCCBand) || is (H::ContinentBand) || is (H::CQZone) || is (H::ITUZone)) return 2.;
+  if (is (H::Grid) || is (H::CQZoneBand) || is (H::ITUZoneBand)) return 1.5;
+  if (is (H::GridBand) || is (H::Call)) return 1.2;
+  if (is (H::CallBand) || priority == "New Call on Band") return 1.;
+  if (is (H::LotW)) return 0.6;
+  return 0.4;                   // worked before
+}
+
+// Stop calling m_hisCall: it is working someone else or does not answer.
+// The station counts as tried for a few minutes. Chained Best S+P goes
+// on with the next CQ.
+void MainWindow::abandon_call (QString const& why)
+{
+  if (m_hisCall.isEmpty ()) return;
+  m_callRanker.failed (m_hisCall);
+  m_bestSPTriesCall.clear ();
+  m_bestSPTries = 0;
+  auto_tx_mode (false);
+  showStatusMessage (why);
+  ui->decodedTextBrowser->insertLineSpacer ("----- " + why + " -----");
+  if (m_bestSPChainAction->isChecked ()) {
+    m_ntx = 6;
+    ui->txrb6->setChecked (true);
+    m_QSOProgress = CALLING;
+  }
 }
 
 void MainWindow::on_swiss_cantons_link (QString const& link)
@@ -15743,6 +15863,8 @@ void MainWindow::chkFT4()
 void MainWindow::on_pbBestSP_clicked()
 {
   m_bBestSPArmed = !m_bBestSPArmed;
+  m_bestSPScore = 0.;
+  m_bestSPPicked = false;
   if(m_bBestSPArmed and !m_transmitting) ui->pbBestSP->setStyleSheet ("QPushButton{color:red}");
   if(!m_bBestSPArmed) ui->pbBestSP->setStyleSheet ("");
   if(m_bBestSPArmed) m_dateTimeBestSP=QDateTime::currentDateTimeUtc();

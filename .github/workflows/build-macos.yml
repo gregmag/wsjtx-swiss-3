@@ -994,20 +994,25 @@ jobs:
       - name: Build and verify installer pkg
         run: |
           STAGE="${{ steps.collect.outputs.stage_dir }}"
-          PKG_ID="org.k1jt.wsjtx.${{ inputs.arch }}"
+          # WSJT-SWISS installs beside an official WSJT-X: own package id,
+          # app name and folder for the command line tools, no links in
+          # /usr/local/bin (they would replace those of WSJT-X)
+          PKG_ID="swiss.magnin.wsjtx-swiss3.${{ inputs.arch }}"
+          APP_NAME="WSJT-SWISS 3.app"
+          CLI_DIR="usr/local/wsjtx-swiss3"
           PKG_VERSION="${{ inputs.version }}"
 
           PAYLOAD="$RUNNER_TEMP/pkg-payload"
           SCRIPTS="$RUNNER_TEMP/pkg-scripts"
           mkdir -p "${PAYLOAD}/Applications" "${PAYLOAD}/Library/LaunchDaemons" "${SCRIPTS}"
 
-          cp -R "${STAGE}/wsjtx.app" "${PAYLOAD}/Applications/"
+          cp -R "${STAGE}/wsjtx.app" "${PAYLOAD}/Applications/${APP_NAME}"
 
-          mkdir -p "${PAYLOAD}/usr/local/wsjtx/lib"
+          mkdir -p "${PAYLOAD}/${CLI_DIR}/lib"
           for bin in "${STAGE}"/*; do
-            [ -f "$bin" ] && [ -x "$bin" ] && cp "$bin" "${PAYLOAD}/usr/local/wsjtx/"
+            [ -f "$bin" ] && [ -x "$bin" ] && cp "$bin" "${PAYLOAD}/${CLI_DIR}/"
           done
-          [ -d "${STAGE}/lib" ] && cp -R "${STAGE}/lib/"* "${PAYLOAD}/usr/local/wsjtx/lib/"
+          [ -d "${STAGE}/lib" ] && cp -R "${STAGE}/lib/"* "${PAYLOAD}/${CLI_DIR}/lib/"
 
           cp "Darwin/com.wsjtx.sysctl.plist" "${PAYLOAD}/Library/LaunchDaemons/"
 
@@ -1015,10 +1020,6 @@ jobs:
           #!/bin/bash
           /bin/launchctl load /Library/LaunchDaemons/com.wsjtx.sysctl.plist 2>/dev/null || true
           /usr/sbin/sysctl kern.sysv.shmmax=52428800 kern.sysv.shmall=25600 2>/dev/null || true
-          mkdir -p /usr/local/bin
-          for bin in /usr/local/wsjtx/*; do
-            [ -f "$bin" ] && [ -x "$bin" ] && ln -sf "$bin" "/usr/local/bin/$(basename "$bin")"
-          done
           SCRIPT
           chmod +x "${SCRIPTS}/postinstall"
 
@@ -1036,7 +1037,7 @@ jobs:
             --install-location / \
             "$RUNNER_TEMP/wsjtx-component.pkg"
 
-          PKG_OUT="wsjtx-${{ inputs.version }}-${{ inputs.arch }}-macOS.pkg"
+          PKG_OUT="wsjtx-swiss3-${{ inputs.version }}-${{ inputs.arch }}-macOS.pkg"
           if [ "${{ steps.check_secrets.outputs.signing_enabled }}" = "true" ]; then
             INST_IDENTITY="${{ steps.keychain.outputs.installer_identity }}"
             productbuild \
@@ -1056,7 +1057,10 @@ jobs:
           [ "$(/usr/libexec/PlistBuddy -c "Print :0:BundleIsVersionChecked" "$RUNNER_TEMP/components.plist")" = "false" ]
           [ "$(/usr/libexec/PlistBuddy -c "Print :0:BundleOverwriteAction" "$RUNNER_TEMP/components.plist")" = "upgrade" ]
 
-          APP_PAYLOAD="$CHECK_PAYLOAD/wsjtx-component.pkg/Payload/Applications/wsjtx.app"
+          APP_PAYLOAD="$CHECK_PAYLOAD/wsjtx-component.pkg/Payload/Applications/${APP_NAME}"
+          [ -d "${APP_PAYLOAD}" ] || { echo "::error::${APP_NAME} missing from the pkg"; exit 1; }
+          [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "${APP_PAYLOAD}/Contents/Info.plist")" = "swiss.magnin.wsjtx-swiss3" ]
+          [ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleName" "${APP_PAYLOAD}/Contents/Info.plist")" = "WSJT-SWISS 3" ]
           DATADIR="${APP_PAYLOAD}/Contents/Resources/wsjtx"
           DOCDIR="${APP_PAYLOAD}/Contents/Resources/doc/wsjtx"
           SOUNDDIR="${APP_PAYLOAD}/Contents/Resources/sounds"
@@ -1122,7 +1126,7 @@ jobs:
             xcrun stapler staple "$file"
           }
 
-          notarize_and_staple "wsjtx-${{ inputs.version }}-${{ inputs.arch }}-macOS.pkg"
+          notarize_and_staple "wsjtx-swiss3-${{ inputs.version }}-${{ inputs.arch }}-macOS.pkg"
 
       - name: Notarize CLI tools
         if: steps.check_secrets.outputs.signing_enabled == 'true'
@@ -1156,8 +1160,8 @@ jobs:
       - name: Upload pkg
         uses: actions/upload-artifact@v7
         with:
-          name: wsjtx-${{ inputs.version }}-${{ inputs.arch }}-macOS.pkg
-          path: wsjtx-${{ inputs.version }}-${{ inputs.arch }}-macOS.pkg
+          name: wsjtx-swiss3-${{ inputs.version }}-${{ inputs.arch }}-macOS.pkg
+          path: wsjtx-swiss3-${{ inputs.version }}-${{ inputs.arch }}-macOS.pkg
 
       - name: Package individual binaries
         run: |

@@ -91,6 +91,31 @@ The status bar shows `Cantons 80m 14/26 · 40m 9/26`. A click on it (or **View �
 
 The **Best S+P** button works in FT4 and FT8: armed while you call, it answers the most valuable CQ of the period by itself, a new multiplier first, otherwise a new station, never a dupe.
 
+### QSO log and QRZ.com
+
+**View → QSO log ...** shows all logged QSOs (the ADIF log `wsjtx_log.adi`), newest first. The search field filters all columns: call, date, band, mode, grid. A click on a header sorts the column.
+
+The buttons act on the selected QSOs, or on all QSOs shown when none is selected:
+
+- **Export ADIF ...** writes an ADIF file. Without a QRZ.com subscription, import this file on QRZ.com (My Logbook → Settings → Import).
+- **Send to QRZ.com** sends the QSOs not yet there. The **QRZ** column shows ✓ for those there (also when they were there already), **!** on an error (message as tooltip).
+- **QRZ.com settings ...**: the **API key** of your logbook (on QRZ.com: My Logbook → Settings) and the option **Send every logged QSO automatically**.
+
+QRZ.com allows its API only for logbooks whose owner has a subscription at the XML level or higher. Without one, sending is refused: use the ADIF export. The key is stored in clear in the settings file, like the other WSJT-X settings.
+
+### Best S+P: choosing the right CQ
+
+**Best S+P** works in FT4 and FT8, in the contest and in normal operation. Armed, it answers the CQ of the period with the best **value × chance**:
+
+- **value**: a new multiplier or new DXCC first, then a new zone or grid, then a new station. In the contest a dupe is worth nothing; outside it, a station worked before keeps a small value;
+- **chance**: a strong signal counts more than a weak one (a station you receive at −12 dB hears you about half the time). A station with a pile-up, busy with someone else, or called in vain in the last 5 minutes counts less.
+
+The choice may change during the period, as long as your transmission has not started. The status bar shows the station chosen and its score.
+
+**Giving up:** as soon as the station called is seen working someone else, the call stops ("X is working Y: stopped calling").
+
+**Chaining** (View → **Best S+P: chain automatically**, off by default): after each QSO, or after 3 calls without an answer, Best S+P arms itself again and goes on with the next best CQ, enabling Tx. Stay at the radio: the HAM spirit of the rules asks for it.
+
 ### Even and odd periods
 
 You transmit in the even or the odd periods (**Tx even/1st**) and receive in the others. While you call CQ you therefore do not hear the stations transmitting in your own period, and they do not hear you either.

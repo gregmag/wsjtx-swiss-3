@@ -43,6 +43,7 @@
 #include "Network/PSKReporter.hpp"
 #include "Network/Cloudlog.hpp"
 #include "logbook/logbook.h"
+#include "logbook/CallRanker.hpp"
 #include "astro.h"
 #include "widgets/QSYMessageCreator.h"
 #include "widgets/QSYMessage.h"
@@ -79,6 +80,7 @@ class QSharedMemory;
 class QSplashScreen;
 class QSettings;
 class QTextBrowser;
+class QrzLogbook;
 class QDialog;
 class QLineEdit;
 class QFont;
@@ -361,6 +363,8 @@ private slots:
   void show_swiss_cantons ();
   QString swiss_cantons_html () const;
   bool swiss_listen_check (qint64 period);
+  double best_sp_value (QString const& priority) const;
+  void abandon_call (QString const& why);
   void on_swiss_cantons_link (QString const&);
   void startTx2();
   void startP1();
@@ -815,6 +819,19 @@ private:
 
   QAction * m_swissCantonsAction;
   QAction * m_swissListenAction; // listening check in the own Tx period
+
+  // Best S+P: which CQ to answer, see CallRanker
+  CallRanker m_callRanker;
+  QAction * m_bestSPChainAction; // re-arm Best S+P after each QSO
+
+  // QSO log window and QRZ.com logbook upload
+  QAction * m_logViewerAction;
+  QrzLogbook * m_qrz;
+  double m_bestSPScore {0.};
+  bool m_bestSPPicked {false};
+  QString m_bestSPTriesCall;     // "call|Tx number" of the repeated message
+  int m_bestSPTries {0};
+  static constexpr int best_sp_max_tries {3};
   int m_swissUnansweredCQs {0};
   qint64 m_swissListenPeriod {-1};
   static constexpr int swiss_cqs_before_listening {3};

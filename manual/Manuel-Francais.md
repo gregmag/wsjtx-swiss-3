@@ -91,6 +91,31 @@ La barre d'état affiche `Cantons 80m 14/26 · 40m 9/26`. Un clic (ou **View →
 
 Le bouton **Best S+P** fonctionne en FT4 et en FT8 : armé pendant que tu appelles, il répond tout seul au CQ le plus rentable de la période, d'abord un nouveau multiplicateur, sinon une nouvelle station, jamais un doublon.
 
+### Log des QSO et QRZ.com
+
+**View → Log des QSO ...** affiche tous les QSO enregistrés (le log ADIF `wsjtx_log.adi`), du plus récent au plus ancien. Le champ de recherche filtre toutes les colonnes : indicatif, date, bande, mode, locator. Un clic sur un en-tête trie la colonne.
+
+Les boutons agissent sur les QSO sélectionnés, ou sur tous ceux affichés si rien n'est sélectionné :
+
+- **Exporter en ADIF ...** écrit un fichier ADIF. Sans abonnement QRZ.com, importe ce fichier sur QRZ.com (My Logbook → Settings → Import).
+- **Envoyer à QRZ.com** envoie les QSO qui n'y sont pas encore. La colonne **QRZ** montre ✓ pour ceux qui y sont (y compris s'ils y étaient déjà), **!** en cas d'erreur (message en info-bulle).
+- **Réglages QRZ.com ...** : la **clé API** de ton logbook (sur QRZ.com : My Logbook → Settings) et l'option **Envoyer automatiquement chaque QSO enregistré**.
+
+QRZ.com n'autorise son API qu'aux logbooks dont le propriétaire a un abonnement de niveau XML ou supérieur. Sans abonnement, l'envoi est refusé : utilise l'export ADIF. La clé est enregistrée en clair dans le fichier de réglages, comme les autres réglages de WSJT-X.
+
+### Best S+P : choisir le bon CQ
+
+**Best S+P** fonctionne en FT4 et en FT8, en concours comme en trafic normal. Armé, il répond au CQ de la période qui offre le meilleur produit **valeur × chance** :
+
+- **valeur** : nouveau multiplicateur ou nouveau DXCC d'abord, puis nouvelle zone ou nouveau locator, puis nouvelle station. En concours, un doublon ne vaut rien ; hors concours, une station déjà contactée garde une petite valeur ;
+- **chance** : un signal fort compte plus qu'un signal faible (une station que tu reçois à −12 dB a environ une chance sur deux de t'entendre). Une station déjà appelée par d'autres (pile-up), occupée avec quelqu'un d'autre, ou appelée sans succès ces 5 dernières minutes, compte moins.
+
+Le choix peut changer pendant la période, tant que ton émission n'a pas commencé. La barre d'état affiche la station retenue et son score.
+
+**Abandon :** dès qu'on voit la station appelée travailler quelqu'un d'autre, l'appel s'arrête (« X travaille avec Y : appel abandonné »).
+
+**Enchaînement** (View → **Best S+P : enchaîner automatiquement**, désactivé par défaut) : après chaque QSO, ou après 3 appels sans réponse, Best S+P se réarme tout seul et passe au meilleur CQ suivant, en activant l'émission. Reste devant la radio : l'esprit OM du règlement le demande.
+
 ### Périodes paires et impaires
 
 Tu émets dans les périodes paires ou impaires (**Tx even/1st**) et tu reçois dans les autres. Pendant que tu appelles CQ, tu n'entends donc pas les stations qui émettent dans ta propre période, et elles ne t'entendent pas non plus.
