@@ -93,9 +93,14 @@ jobs:
           command -v autoconf >/dev/null || need+=(autoconf)
           command -v automake >/dev/null || need+=(automake)
           command -v glibtoolize >/dev/null || command -v libtoolize >/dev/null || need+=(libtool)
-          command -v asciidoctor >/dev/null || need+=(asciidoctor)
           echo "Missing tools: ${need[*]:-none}"
           if [ ${#need[@]} -gt 0 ]; then brew install "${need[@]}"; fi
+          # asciidoctor through Homebrew would build Ruby, OpenSSL and more
+          # from source on Intel; the gem with the system Ruby is enough.
+          if ! command -v asciidoctor >/dev/null; then
+            sudo gem install asciidoctor --no-document
+          fi
+          asciidoctor --version | head -1
 
       - name: Compute Qt cache key
         id: qt-key
