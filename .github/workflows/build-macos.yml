@@ -79,7 +79,23 @@ jobs:
         run: echo "HOMEBREW_PREFIX=$(brew --prefix)" >> "$GITHUB_ENV"
 
       - name: Install dependencies
-        run: brew install cmake autoconf automake libtool asciidoctor
+        timeout-minutes: 30
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_UPGRADE: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          # Install only what the runner image lacks: on Intel runners Homebrew
+          # may have to build formulae from source, which can take hours.
+          need=()
+          command -v cmake >/dev/null || need+=(cmake)
+          command -v autoconf >/dev/null || need+=(autoconf)
+          command -v automake >/dev/null || need+=(automake)
+          command -v glibtoolize >/dev/null || command -v libtoolize >/dev/null || need+=(libtool)
+          command -v asciidoctor >/dev/null || need+=(asciidoctor)
+          echo "Missing tools: ${need[*]:-none}"
+          if [ ${#need[@]} -gt 0 ]; then brew install "${need[@]}"; fi
 
       - name: Compute Qt cache key
         id: qt-key
