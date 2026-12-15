@@ -365,6 +365,7 @@ private slots:
   bool swiss_listen_check (qint64 period);
   double best_sp_value (QString const& priority) const;
   void abandon_call (QString const& why);
+  void keep_tx_on (double tsec);
   void on_swiss_cantons_link (QString const&);
   void startTx2();
   void startP1();
@@ -823,6 +824,9 @@ private:
   // Best S+P: which CQ to answer, see CallRanker
   CallRanker m_callRanker;
   QAction * m_bestSPChainAction; // re-arm Best S+P after each QSO
+  QAction * m_alwaysTxAction;    // never leave Tx off: CQ when not calling anyone
+  bool m_txByProgram {false};    // auto_tx_mode running, not a click
+  bool m_userHaltedTx {true};    // the operator switched Tx off (or has not switched it on yet)
 
   // QSO log window and QRZ.com logbook upload
   QAction * m_logViewerAction;
