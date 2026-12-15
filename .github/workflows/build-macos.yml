@@ -91,7 +91,23 @@ jobs:
           need=()
           command -v cmake >/dev/null || need+=(cmake)
           command -v autoconf >/dev/null || need+=(autoconf)
-          command -v automake >/dev/null || need+=(automake)
+          if ! command -v automake >/dev/null; then
+            # Homebrew has no Intel bottles any more and its downloads can
+            # hang; GNU automake is plain Perl and builds in seconds.
+            v=1.17
+            for url in https://ftpmirror.gnu.org/gnu/automake/automake-$v.tar.gz \
+                       https://ftp.gnu.org/gnu/automake/automake-$v.tar.gz \
+                       https://mirrors.kernel.org/gnu/automake/automake-$v.tar.gz; do
+              curl -fsSL --connect-timeout 20 --max-time 180 --retry 2 -o /tmp/automake.tgz "$url" && break
+            done
+            tar -xzf /tmp/automake.tgz -C /tmp
+            (cd /tmp/automake-$v && ./configure --prefix="$HOME/tools" >/dev/null && make -j4 >/dev/null && make install >/dev/null)
+            echo "$HOME/tools/bin" >> "$GITHUB_PATH"
+            # Let this aclocal find the libtool and pkg-config macros from Homebrew.
+            echo "ACLOCAL_PATH=${HOMEBREW_PREFIX}/share/aclocal" >> "$GITHUB_ENV"
+            export PATH="$HOME/tools/bin:$PATH"
+            automake --version | head -1
+          fi
           command -v glibtoolize >/dev/null || command -v libtoolize >/dev/null || need+=(libtool)
           echo "Missing tools: ${need[*]:-none}"
           if [ ${#need[@]} -gt 0 ]; then brew install "${need[@]}"; fi
