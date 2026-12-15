@@ -585,6 +585,10 @@ MainWindow::MainWindow(QDir const& temp_directory, bool multiple,
   m_bestSPChainAction->setCheckable (true);
   m_bestSPChainAction->setChecked (false);
   ui->menuView->insertAction (ui->fox_log_action, m_bestSPChainAction);
+  m_alwaysTxAction = new QAction {swiss::t ("Keep Tx on: call CQ whenever not calling a station"), this};
+  m_alwaysTxAction->setCheckable (true);
+  m_alwaysTxAction->setChecked (true);
+  ui->menuView->insertAction (ui->fox_log_action, m_alwaysTxAction);
 
   // QSO log window, QRZ.com logbook upload
   m_qrz = new QrzLogbook {&m_network_manager, this};
@@ -1518,6 +1522,7 @@ void MainWindow::writeSettings()
   m_settings->setValue("TxFirst",m_txFirst);
   m_settings->setValue ("SwissListenCheck", m_swissListenAction->isChecked ());
   m_settings->setValue ("BestSPChain", m_bestSPChainAction->isChecked ());
+  m_settings->setValue ("AlwaysTx", m_alwaysTxAction->isChecked ());
   m_settings->setValue("DXcall",ui->dxCallEntry->text());
   m_settings->setValue("DXgrid",ui->dxGridEntry->text());
   m_settings->setValue("AstroDisplayed", m_astroWidget && m_astroWidget->isVisible());
@@ -1764,6 +1769,7 @@ void MainWindow::readSettings()
   m_txFirst = m_settings->value("TxFirst",false).toBool();
   m_swissListenAction->setChecked (m_settings->value ("SwissListenCheck", true).toBool ());
   m_bestSPChainAction->setChecked (m_settings->value ("BestSPChain", false).toBool ());
+  m_alwaysTxAction->setChecked (m_settings->value ("AlwaysTx", true).toBool ());
   auto displayAstro = m_settings->value ("AstroDisplayed", false).toBool ();
   auto displayMsgAvg = m_settings->value ("MsgAvgDisplayed", false).toBool ();
   auto displayFoxLog = m_settings->value ("FoxLogDisplayed", false).toBool ();
@@ -3836,6 +3842,9 @@ void MainWindow::on_autoButton_clicked (bool checked)
   }
   m_specOp=m_config.special_op_id();
   ui->pbBandHopping->setChecked(false); // disable band hopping when Tx is enabled
+  // Keep Tx on: only the operator's own click switches it off for good
+  if (checked) m_userHaltedTx = false;
+  else if (!m_txByProgram) m_userHaltedTx = true;
   if (checked) {
       m_auto = checked;
       QTimer::singleShot (3000, [=] {pounce = false;});  // ensure to select only CQ messages
@@ -3878,8 +3887,10 @@ void MainWindow::on_sbTxPercent_valueChanged (int n)
 
 void MainWindow::auto_tx_mode (bool state)
 {
+  m_txByProgram = true;
   ui->autoButton->setChecked (state);
   on_autoButton_clicked (state);
+  m_txByProgram = false;
 }
 
 void MainWindow::keyPressEvent (QKeyEvent * e)
@@ -8632,6 +8643,7 @@ void MainWindow::guiUpdate()
 //    QString utc = t.time().toString();      // UR for AL version use this and disable the 2 lines above
     ui->labUTC->setText(utc);
     if(m_bBestSPArmed and !m_bestSPChainAction->isChecked () and (m_dateTimeBestSP.secsTo(t) >= 120)) on_pbBestSP_clicked(); //BestSP timeout
+    keep_tx_on (tsec);
     // Best S+P chained: armed again as soon as we are free
     if (m_bestSPChainAction->isChecked () && best_sp_available () && !m_bBestSPArmed
         && CALLING == m_QSOProgress && !m_transmitting && 0 == g_iptt) {
@@ -12300,6 +12312,26 @@ double MainWindow::best_sp_value (QString const& priority) const
   return 0.4;                   // worked before
 }
 
+// Keep Tx on: when Tx went off by itself (QSO over, station gone, Wait
+// timeouts...) call CQ again at the end of the current period, so that
+// the next period is a full one. Best S+P, when armed, then answers the
+// best CQ instead. Only the operator (Enable Tx, Halt Tx) and the Tx
+// watchdog stop it.
+void MainWindow::keep_tx_on (double tsec)
+{
+  if (!m_alwaysTxAction->isChecked () || m_auto || m_userHaltedTx || m_tx_watchdog
+      || m_tune || m_transmitting || g_iptt || !m_monitoring || m_diskData
+      || !(m_mode == "FT8" || m_mode == "FT4")
+      || SpecOp::FOX == m_specOp || SpecOp::HOUND == m_specOp
+      || m_config.my_callsign ().isEmpty () || m_TRperiod <= 0.) return;
+  if (fmod (tsec, m_TRperiod) / m_TRperiod < 0.8) return;
+  m_ntx = 6;
+  ui->txrb6->setChecked (true);
+  m_QSOProgress = CALLING;
+  auto_tx_mode (true);
+  showStatusMessage (swiss::t ("Tx kept on: calling CQ"));
+}
+
 // Stop calling m_hisCall: it is working someone else or does not answer.
 // The station counts as tried for a few minutes. Chained Best S+P goes
 // on with the next CQ.
@@ -12824,6 +12856,7 @@ void MainWindow::on_stopTxButton_clicked()                    // Stop Tx
   ui->pbBandHopping->setChecked(false); // disable band hopping
   if (m_tune) stop_tuning ();
   if (m_auto and !m_tuneup) auto_tx_mode (false);
+  m_userHaltedTx = true;
   m_btxok=false;
   m_bCallingCQ = false;
   m_bAutoReply = false;         // ready for next
