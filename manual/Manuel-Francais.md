@@ -14,7 +14,7 @@ Règlement du concours : https://uska.ch/contest/schweizer-contest-kw/
 
 ## 1. Téléchargement
 
-**[⬇ Télécharger WSJT-SWISS 3 pour Windows](https://github.com/gregmag/wsjtx-swiss-3/releases/download/v3.0.2-swiss4/wsjtx-3.0.2-swiss4-win64.exe)** (version 3.0.2-swiss4, fichier `wsjtx-3.0.2-swiss4-win64.exe`)
+**[⬇ Télécharger WSJT-SWISS 3 pour Windows](https://github.com/gregmag/wsjtx-swiss-3/releases/download/v3.0.2-swiss5/wsjtx-3.0.2-swiss5-win64.exe)** (version 3.0.2-swiss5, fichier `wsjtx-3.0.2-swiss5-win64.exe`)
 
 Les versions précédentes se trouvent sur la [page Releases](https://github.com/gregmag/wsjtx-swiss-3/releases).
 

@@ -8,9 +8,9 @@ WSJT-SWISS 3 is an edition of [WSJT-X](https://wsjt.sourceforge.io/wsjtx.html) f
 
 **Herunterladen · Télécharger · Scaricare · Download**
 
-[![Download WSJT-SWISS 3 for Windows](https://img.shields.io/badge/Download-WSJT--SWISS%203.0.2--swiss4%20for%20Windows-0078D6?style=for-the-badge&logo=windows)](https://github.com/gregmag/wsjtx-swiss-3/releases/download/v3.0.2-swiss4/wsjtx-3.0.2-swiss4-win64.exe)
+[![Download WSJT-SWISS 3 for Windows](https://img.shields.io/badge/Download-WSJT--SWISS%203.0.2--swiss5%20for%20Windows-0078D6?style=for-the-badge&logo=windows)](https://github.com/gregmag/wsjtx-swiss-3/releases/download/v3.0.2-swiss5/wsjtx-3.0.2-swiss5-win64.exe)
 
-Click the button, then run the downloaded file `wsjtx-3.0.2-swiss4-win64.exe`. It installs to `C:\WSJTX-SWISS3`, next to a normal WSJT-X, which is not changed. The manuals below explain the installation step by step, including the SmartScreen warning. Older versions are on the [Releases page](https://github.com/gregmag/wsjtx-swiss-3/releases).
+Click the button, then run the downloaded file `wsjtx-3.0.2-swiss5-win64.exe`. It installs to `C:\WSJTX-SWISS3`, next to a normal WSJT-X, which is not changed. The manuals below explain the installation step by step, including the SmartScreen warning. Older versions are on the [Releases page](https://github.com/gregmag/wsjtx-swiss-3/releases).
 
 ## Manuals
 
